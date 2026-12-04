@@ -2,7 +2,7 @@
   <img src="app/src/main/res/drawable-nodpi/leskov_application_icon.png" width="132" alt="LESKOV official winter emblem">
   <h1>LESKOV · Android</h1>
   <p><strong>Music. Community. Conversation.</strong></p>
-  <p>Музыка, сцена и личная история в одном современном пространстве.</p>
+  <p>A space for artists to share music, stories and conversations.</p>
 
 
   [![Android CI](https://github.com/leskov-official/leskov-android/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/leskov-official/leskov-android/actions/workflows/android.yml)
@@ -17,9 +17,9 @@
 
 Official Android client for [LESKOV](https://lesv.online/), a platform for artists and their communities. Discover content, listen to music and keep in touch in one app. The Android client integrates the website with native navigation, media controls, file selection and notifications.
 
-> **Distribution:** the [Releases page](https://github.com/leskov-official/leskov-android/releases) is the authoritative list of published versions. Version 3.5.0 (versionCode 18) is the build documented below. Debug APKs are for testing only.
+> **Distribution:** the [Releases page](https://github.com/leskov-official/leskov-android/releases) is the authoritative list of published versions. The current release is [3.5.0](https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0) (versionCode 18). The previous release, [3.4.9](https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9), is also available. Debug APKs are for testing only.
 
-**[Experience](#experience) · [What's new](#leskov-для-android-350) · [Installation](#download-and-install) · [Developers](#developer-setup) · [Release workflow](#maintainer-release-workflow) · [Verification](#release-verification--349) · [Security](#security-and-privacy) · [Documentation](#документация--documentation)**
+**[Experience](#experience) · [What's new](#whats-new-in-350) · [Installation](#download-and-install) · [Developers](#developer-setup) · [Release workflow](#maintainer-release-workflow) · [Verification](#release-verification) · [Security](#security-and-privacy) · [Documentation](#documentation)**
 
 ## Experience
 
@@ -30,7 +30,7 @@ Official Android client for [LESKOV](https://lesv.online/), a platform for artis
 | Conversations | Messages, photos, attachments, voice messages and video calls where available |
 | Notifications | FCM integration, deep links to conversations, sender avatars when available; OS privacy settings apply |
 | Personalization | Light, dark and seasonal website themes; native guest navigation |
-| Languages | Русский · Eesti · English |
+| Languages | Russian · Estonian · English |
 
 ## Platform
 
@@ -53,13 +53,11 @@ flowchart LR
     G --> A
 ```
 
-## LESKOV для Android 3.5.0
+## What's new in 3.5.0
 
-В диалоге чата сайт может запросить текущее местоположение через Android WebView. При первом запросе Android предлагает разрешить доступ. Поддерживаются приблизительные и точные координаты. Фоновая геолокация не используется.
+When you choose to share your current location in a chat on `https://lesv.online`, Android asks for permission. You can share an approximate or precise location, or select a point on the map manually. The app only requests location access while in use.
 
-Доступ предоставляется странице lesv.online по HTTPS. Если пользователь отклонит запрос, точку по-прежнему можно выбрать на карте вручную.
-
-## What's new in 3.4.9
+## Previous release · 3.4.9
 
 - One native-only winter control position for all pages, guest and signed-in modes; the holiday control gets a separate non-overlapping slot when visible.
 - Shared dark Pause ink for the site's regular video players, video circles and Search/Discover catalog player; also covers system theme when it is dark. Requires the matching 3.4.9 server CSS patch for browsers.
@@ -68,19 +66,26 @@ flowchart LR
 
 See the [3.4.9 acceptance notes](docs/ANDROID_3_4_9_RU.md). Security results are specific to the exact binary; see the verification section below. Android and OEM launchers may mask the app icon or use cached icons temporarily; the status bar is monochrome by design.
 
-## Для пользователей / For users
+## For users
 
-LESKOV объединяет музыку, публикации, общение и персональный профиль. Устанавливайте только проверенный подписанный APK с официальной страницы. Обновление должно сохранять существующую учётную запись и данные приложения; это необходимо подтвердить на устройстве до публикации.
+Use LESKOV to listen to music, share posts, chat and manage your profile. Install the signed APK from the official release page. An update should preserve your account and app data.
 
 ## Download and install
 
+- [Download the signed APK for Android 3.5.0](https://github.com/leskov-official/leskov-android/releases/download/v3.5.0/LESKOV-3.5.0.apk)
 - Official website: [lesv.online/install.php](https://lesv.online/install.php)
 - Official repository: [leskov-official/leskov-android](https://github.com/leskov-official/leskov-android)
 - Published builds: [GitHub Releases](https://github.com/leskov-official/leskov-android/releases). APK files are release assets; [GitHub Packages](https://github.com/users/leskov-official/packages?repo_name=leskov-android) is a separate package registry.
 
 Use only a verified signed release APK. Compare the SHA-256 checksum with the release notes. Keep Google Play Protect enabled. If installation is blocked as harmful, stop and contact the developer. The web app is available as an alternative.
 
-## Release verification · 3.4.9
+## Release verification
+
+### 3.5.0
+
+The [signed release build](https://github.com/leskov-official/leskov-android/actions/runs/47389403876) passed tests, lint, dependency auditing and signing checks. To verify a download, use [the checksums published with 3.5.0](https://github.com/leskov-official/leskov-android/releases/download/v3.5.0/SHA256SUMS.txt).
+
+### 3.4.9
 
 Recorded on 27 November 2026 for the exact candidate from [signed build #7](https://github.com/leskov-official/leskov-android/actions/runs/45983888176).
 
@@ -99,9 +104,11 @@ Recorded on 27 November 2026 for the exact candidate from [signed build #7](http
 6733f8ecb668755467b7f2918f32cadff765e351ec8328a45863836ff67483f8
 ```
 
-Compare the downloaded APK against this digest. These results apply to the exact binary, not to subsequent rebuilds. They do not prove the absence of all vulnerabilities or malicious behavior. Certificate verification and device acceptance remain mandatory release gates.
+Compare the 3.4.9 APK against this digest. These results apply to the exact binary, not to subsequent rebuilds. They do not prove the absence of all vulnerabilities or malicious behavior. Certificate verification and device acceptance remain mandatory release gates.
 
-## Previous release · 3.4.8
+## Earlier releases
+
+### 3.4.8
 
 - Independent thread scrolling, attachment width constraints, Android photo picker and attachment reset. See [3.4.8 acceptance](docs/ANDROID_3_4_8_RU.md).
 
@@ -123,11 +130,11 @@ Compare the downloaded APK against this digest. These results apply to the exact
 - The native bottom bar hides for the keyboard; the WebView accounts for IME and system insets.
 - The app keeps its existing package, scoped first-party web bridges, TLS checks, session and notification integrations. The site owns music playback; Android MediaSession reflects playback status.
 - WebView Safe Browsing remains enabled; file URL access is disabled. File selection is restricted to content URIs on the trusted page. External intent launches from page navigation require a user gesture.
-- Signed release candidate workflow verifies the package, version, signing certificate, non-debuggable flag and SHA-256. It does not publish automatically.
+- Signed release candidate workflow verifies the package, version, signing certificate, non-debuggable flag and SHA-256. Manual workflow runs produce a candidate for review.
 
 ## Developer setup
 
-For the 3.4.9 source tag, install JDK 21, Android SDK platform 36, build tools 36.0.0, Gradle 9.3.1, Python 3, Node.js and PHP CLI for the backend fixture tests. For newer branches, use the Gradle version pinned in the corresponding CI and wrapper configuration. Gradle 9.3.1 is historical and outside the current upstream support line; upgrade and test the toolchain separately. The wrapper JAR is not present in this source distribution; use installed Gradle or generate the wrapper with a trusted Gradle installation.
+For 3.5.0, install JDK 21, Android SDK platform 36, build tools 36.0.0, Gradle 9.9.2, Python 3, Node.js and PHP CLI. The wrapper JAR is not present in this source distribution; use installed Gradle or generate the wrapper with a trusted Gradle installation.
 
 ```bash
 python3 -m pip install PyYAML playwright
@@ -157,7 +164,7 @@ Configure the **Variable** `RELEASE_CERT_SHA256` with the independently known SH
 
 Protect `main`, review workflow changes, require passing CI before merges and restrict write access before running signing jobs. Run signing only from trusted, reviewed source; never expose signing secrets to untrusted pull requests. Keep an encrypted offline backup of the existing key.
 
-Run **Actions → LESKOV Android — signed release candidate → Run workflow → main**. Download `LESKOV-3.5.0-signed-candidate` after all steps succeed. It contains a signed APK, AAB, APK and AAB signature reports, package metadata, OSV audit evidence, SHA256SUMS and source commit. Verify locally:
+For 3.5.0, merging the release notes into `main` triggered signing and publication to GitHub Releases. To build a candidate manually, run **Actions → LESKOV Android — signed release candidate → Run workflow → main**. Download `LESKOV-3.5.0-signed-candidate` after all steps succeed. It contains a signed APK, AAB, APK and AAB signature reports, package metadata, OSV audit evidence, SHA256SUMS and source commit. Verify locally:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
@@ -183,13 +190,14 @@ The Android client uses HTTPS and first-party web messaging. Camera and micropho
 
 Report security issues privately to [info@lesv.info](mailto:info@lesv.info), without including account credentials or private messages. [Privacy policy](https://lesv.online/privacy_policy.php) · [Terms](https://lesv.online/terms.php).
 
-## Документация / Documentation
+## Documentation
 
-- [3.4.9: приёмка и изменения (RU)](docs/ANDROID_3_4_9_RU.md)
-- [3.4.8: приёмка и изменения (RU)](docs/ANDROID_3_4_8_RU.md)
-- [3.4.7: приёмка (RU)](docs/ANDROID_3_4_7_RU.md)
+- [3.5.0 release notes (Russian)](docs/ANDROID_3_5_0_RU.md)
+- [3.4.9: acceptance notes and changes (RU)](docs/ANDROID_3_4_9_RU.md)
+- [3.4.8: acceptance notes and changes (RU)](docs/ANDROID_3_4_8_RU.md)
+- [3.4.7: acceptance notes (RU)](docs/ANDROID_3_4_7_RU.md)
 
-- [3.4.4: безопасность, Firebase и выпуск (RU)](docs/ANDROID_3_4_4_RU.md)
-- [3.4.3: предыдущие исправления (RU)](docs/ANDROID_3_4_3_RU.md)
-- [Приёмочный тест-план (RU)](docs/RELEASE_CHECKLIST_RU.md)
+- [3.4.4: security, Firebase and release notes (RU)](docs/ANDROID_3_4_4_RU.md)
+- [3.4.3: fixes (RU)](docs/ANDROID_3_4_3_RU.md)
+- [Release acceptance test plan (RU)](docs/RELEASE_CHECKLIST_RU.md)
 - [Backend FCM contract](docs/BACKEND_FCM_CONTRACT.md)
