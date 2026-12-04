@@ -1,5 +1,10 @@
 package com.example.ui.components
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.webkit.GeolocationPermissions
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
@@ -65,6 +70,15 @@ fun LeskovWebView(
     fullscreenVideoHost: FullscreenVideoHost? = null
 ) {
     val context = LocalContext.current
+    val locationPermission = Manifest.permission.ACCESS_COARSE_LOCATION
+    val pendingLocation = remember { arrayOfNulls<(Boolean) -> Unit>(1) }
+    val locationPromptActive = remember { androidx.compose.runtime.mutableStateOf(false) }
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        locationPromptActive.value = false
+        val complete = pendingLocation[0]
+        pendingLocation[0] = null
+        complete?.invoke(context.checkSelfPermission(locationPermission) == PackageManager.PERMISSION_GRANTED)
+    }
     val audioBridgeScript = remember { context.assets.open("leskov-player-bridge.js").bufferedReader().use { it.readText() } }
     val trackActionsScript = remember { context.assets.open("leskov-track-actions.js").bufferedReader().use { it.readText() } }
     val appShellScript = remember { context.assets.open("leskov-app-shell.js").bufferedReader().use { it.readText() } }
@@ -102,6 +116,7 @@ fun LeskovWebView(
 
             settings.apply {
                 javaScriptEnabled = true
+                setGeolocationEnabled(true)
                 domStorageEnabled = true
                 mediaPlaybackRequiresUserGesture = false
                 useWideViewPort = true
@@ -370,6 +385,29 @@ fun LeskovWebView(
                     return onFileChooserRequested(guarded, fileChooserParams)
                 }
 
+                override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                    val generation = documentGeneration
+                    fun complete(granted: Boolean) {
+                        val trusted = origin.trimEnd('/') == "https://lesv.online" &&
+                            isInternalUri(Uri.parse(this@apply.url.orEmpty()))
+                        callback.invoke(origin, granted && trusted && generation == documentGeneration, false)
+                    }
+                    if (origin.trimEnd('/') != "https://lesv.online" ||
+                        !isInternalUri(Uri.parse(this@apply.url.orEmpty())) || locationPromptActive.value) {
+                        complete(false)
+                    } else if (context.checkSelfPermission(locationPermission) == PackageManager.PERMISSION_GRANTED) {
+                        complete(true)
+                    } else {
+                        pendingLocation[0] = ::complete
+                        locationPromptActive.value = true
+                        locationLauncher.launch(arrayOf(locationPermission, Manifest.permission.ACCESS_FINE_LOCATION))
+                    }
+                }
+
+                override fun onGeolocationPermissionsHidePrompt() {
+                    pendingLocation[0] = null
+                }
+
                 override fun onPermissionRequest(request: PermissionRequest?) {
                     if (request == null) return
                     val origin = request.origin
@@ -408,6 +446,7 @@ fun LeskovWebView(
         }
 
         onDispose {
+            pendingLocation[0] = null
             fullscreenVideoHost?.hide()
             LeskovMediaService.onMediaActionRequested = null
             CookieManager.getInstance().flush()

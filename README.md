@@ -17,9 +17,9 @@
 
 Official Android client for [LESKOV](https://lesv.online/), a platform for artists and their communities. Discover content, listen to music and keep in touch in one app. The Android client integrates the website with native navigation, media controls, file selection and notifications.
 
-> **Distribution:** the [Releases page](https://github.com/leskov-official/leskov-android/releases) is the authoritative list of published versions. Version 3.4.9 (versionCode 17) is the build documented below. Debug APKs are for testing only.
+> **Distribution:** the [Releases page](https://github.com/leskov-official/leskov-android/releases) is the authoritative list of published versions. Version 3.5.0 (versionCode 18) is the build documented below. Debug APKs are for testing only.
 
-**[Experience](#experience) · [What's new](#whats-new-in-349) · [Installation](#download-and-install) · [Developers](#developer-setup) · [Release workflow](#maintainer-release-workflow) · [Verification](#release-verification--349) · [Security](#security-and-privacy) · [Documentation](#документация--documentation)**
+**[Experience](#experience) · [What's new](#leskov-для-android-350) · [Installation](#download-and-install) · [Developers](#developer-setup) · [Release workflow](#maintainer-release-workflow) · [Verification](#release-verification--349) · [Security](#security-and-privacy) · [Documentation](#документация--documentation)**
 
 ## Experience
 
@@ -39,7 +39,7 @@ Official Android client for [LESKOV](https://lesv.online/), a platform for artis
 | Android | 8.0+ (API 26) |
 | Compile / target SDK | 36 |
 | Application ID | `com.aistudio.leskov.musix` |
-| Version | 3.4.9 / versionCode 17 |
+| Version | 3.5.0 / versionCode 18 |
 | Architecture | Kotlin · Jetpack Compose · WebView · MediaSession · FCM |
 
 ```mermaid
@@ -52,6 +52,12 @@ flowchart LR
     F --> G[Android notifications]
     G --> A
 ```
+
+## LESKOV для Android 3.5.0
+
+В диалоге чата сайт может запросить текущее местоположение через Android WebView. При первом запросе Android предлагает разрешить доступ. Поддерживаются приблизительные и точные координаты. Фоновая геолокация не используется.
+
+Доступ предоставляется странице lesv.online по HTTPS. Если пользователь отклонит запрос, точку по-прежнему можно выбрать на карте вручную.
 
 ## What's new in 3.4.9
 
@@ -151,11 +157,11 @@ Configure the **Variable** `RELEASE_CERT_SHA256` with the independently known SH
 
 Protect `main`, review workflow changes, require passing CI before merges and restrict write access before running signing jobs. Run signing only from trusted, reviewed source; never expose signing secrets to untrusted pull requests. Keep an encrypted offline backup of the existing key.
 
-Run **Actions → LESKOV Android — signed release candidate → Run workflow → main**. Download `LESKOV-3.4.9-signed-candidate` after all steps succeed. It contains a signed APK, AAB, APK and AAB signature reports, package metadata, OSV audit evidence, SHA256SUMS and source commit. Verify locally:
+Run **Actions → LESKOV Android — signed release candidate → Run workflow → main**. Download `LESKOV-3.5.0-signed-candidate` after all steps succeed. It contains a signed APK, AAB, APK and AAB signature reports, package metadata, OSV audit evidence, SHA256SUMS and source commit. Verify locally:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
-apksigner verify --verbose --print-certs LESKOV-3.4.9.apk
+apksigner verify --verbose --print-certs LESKOV-3.5.0.apk
 ```
 
 Do not distribute until [the release acceptance checklist](docs/RELEASE_CHECKLIST_RU.md) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
