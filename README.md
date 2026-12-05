@@ -8,7 +8,7 @@
   [![Android CI](https://github.com/leskov-official/leskov-android/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/leskov-official/leskov-android/actions/workflows/android.yml)
   [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/oreo)
   [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-  [![GitHub release](https://img.shields.io/github/v/release/leskov-official/leskov-android?label=release&color=2863d9)](https://github.com/leskov-official/leskov-android/releases)
+  [![Stable release](https://img.shields.io/badge/release-3.4.9-2863d9)](https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9)
 
   **[Official website](https://lesv.online/) · [Download](https://lesv.online/install.php) · [Releases](https://github.com/leskov-official/leskov-android/releases) · [Packages](https://github.com/users/leskov-official/packages?repo_name=leskov-android) · [Support](mailto:info@lesv.info)**
 </div>
@@ -17,9 +17,9 @@
 
 Official Android client for [LESKOV](https://lesv.online/), a platform for artists and their communities. Discover content, listen to music and keep in touch in one app. The Android client integrates the website with native navigation, media controls, file selection and notifications.
 
-> **Distribution:** the [Releases page](https://github.com/leskov-official/leskov-android/releases) is the authoritative list of published versions. The current release is [3.5.0](https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0) (versionCode 18). The previous release, [3.4.9](https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9), is also available. Debug APKs are for testing only.
+> **Distribution:** the supported stable release is [3.4.9](https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9) (versionCode 17). Download only the original signed APK and verify its checksum. Debug APKs are for testing only.
 
-**[Experience](#experience) · [What's new](#whats-new-in-350) · [Installation](#download-and-install) · [Developers](#developer-setup) · [Release workflow](#maintainer-release-workflow) · [Verification](#release-verification) · [Security](#security-and-privacy) · [Documentation](#documentation)**
+**[Experience](#experience) · [What's new](#whats-new-in-349) · [Installation](#download-and-install) · [Developers](#developer-setup) · [Release workflow](#maintainer-release-workflow) · [Verification](#release-verification) · [Security](#security-and-privacy) · [Documentation](#documentation)**
 
 ## Experience
 
@@ -39,7 +39,7 @@ Official Android client for [LESKOV](https://lesv.online/), a platform for artis
 | Android | 8.0+ (API 26) |
 | Compile / target SDK | 36 |
 | Application ID | `com.aistudio.leskov.musix` |
-| Version | 3.5.0 / versionCode 18 |
+| Version | 3.4.9 / versionCode 17 |
 | Architecture | Kotlin · Jetpack Compose · WebView · MediaSession · FCM |
 
 ```mermaid
@@ -53,11 +53,7 @@ flowchart LR
     G --> A
 ```
 
-## What's new in 3.5.0
-
-When you choose to share your current location in a chat on `https://lesv.online`, Android asks for permission. You can share an approximate or precise location, or select a point on the map manually. The app only requests location access while in use.
-
-## Previous release · 3.4.9
+## What's new in 3.4.9
 
 - One native-only winter control position for all pages, guest and signed-in modes; the holiday control gets a separate non-overlapping slot when visible.
 - Shared dark Pause ink for the site's regular video players, video circles and Search/Discover catalog player; also covers system theme when it is dark. Requires the matching 3.4.9 server CSS patch for browsers.
@@ -68,11 +64,11 @@ See the [3.4.9 acceptance notes](docs/ANDROID_3_4_9_RU.md). Security results are
 
 ## For users
 
-Use LESKOV to listen to music, share posts, chat and manage your profile. Install the signed APK from the official release page. An update should preserve your account and app data.
+Use LESKOV to listen to music, share posts, chat and manage your profile. Install the signed APK from the official release page. A normal update should preserve your account and app data. Android normally blocks installing a lower versionCode over a newer app. If you already installed versionCode 18, do not uninstall without reviewing local data and account access; use the web app while planning a safe return to versionCode 17.
 
 ## Download and install
 
-- [Download the signed APK for Android 3.5.0](https://github.com/leskov-official/leskov-android/releases/download/v3.5.0/LESKOV-3.5.0.apk)
+- [Download the signed APK for Android 3.4.9](https://github.com/leskov-official/leskov-android/releases/download/v3.4.9/LESKOV-3.4.9.apk)
 - Official website: [lesv.online/install.php](https://lesv.online/install.php)
 - Official repository: [leskov-official/leskov-android](https://github.com/leskov-official/leskov-android)
 - Published builds: [GitHub Releases](https://github.com/leskov-official/leskov-android/releases). APK files are release assets; [GitHub Packages](https://github.com/users/leskov-official/packages?repo_name=leskov-android) is a separate package registry.
@@ -80,10 +76,6 @@ Use LESKOV to listen to music, share posts, chat and manage your profile. Instal
 Use only a verified signed release APK. Compare the SHA-256 checksum with the release notes. Keep Google Play Protect enabled. If installation is blocked as harmful, stop and contact the developer. The web app is available as an alternative.
 
 ## Release verification
-
-### 3.5.0
-
-The [signed release build](https://github.com/leskov-official/leskov-android/actions/runs/47389403876) passed tests, lint, dependency auditing and signing checks. To verify a download, use [the checksums published with 3.5.0](https://github.com/leskov-official/leskov-android/releases/download/v3.5.0/SHA256SUMS.txt).
 
 ### 3.4.9
 
@@ -134,7 +126,7 @@ Compare the 3.4.9 APK against this digest. These results apply to the exact bina
 
 ## Developer setup
 
-For 3.5.0, install JDK 21, Android SDK platform 36, build tools 36.0.0, Gradle 9.9.2, Python 3, Node.js and PHP CLI. The wrapper JAR is not present in this source distribution; use installed Gradle or generate the wrapper with a trusted Gradle installation.
+Install JDK 21, Android SDK platform 36, build tools 36.0.0, Gradle 9.3.1, Python 3, Node.js and PHP CLI. The wrapper JAR is not present in this source distribution; use installed Gradle or generate the wrapper with a trusted Gradle installation.
 
 ```bash
 python3 -m pip install PyYAML playwright
@@ -164,11 +156,11 @@ Configure the **Variable** `RELEASE_CERT_SHA256` with the independently known SH
 
 Protect `main`, review workflow changes, require passing CI before merges and restrict write access before running signing jobs. Run signing only from trusted, reviewed source; never expose signing secrets to untrusted pull requests. Keep an encrypted offline backup of the existing key.
 
-For 3.5.0, merging the release notes into `main` triggered signing and publication to GitHub Releases. To build a candidate manually, run **Actions → LESKOV Android — signed release candidate → Run workflow → main**. Download `LESKOV-3.5.0-signed-candidate` after all steps succeed. It contains a signed APK, AAB, APK and AAB signature reports, package metadata, OSV audit evidence, SHA256SUMS and source commit. Verify locally:
+The signed workflow is manual and does not publish automatically. To build a candidate, run **Actions → LESKOV Android — signed release candidate → Run workflow → main**. Download `LESKOV-3.4.9-signed-candidate` after all steps succeed. It contains a signed APK, AAB, APK and AAB signature reports, package metadata, OSV audit evidence, SHA256SUMS and source commit. Verify locally:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
-apksigner verify --verbose --print-certs LESKOV-3.5.0.apk
+apksigner verify --verbose --print-certs LESKOV-3.4.9.apk
 ```
 
 Do not distribute until [the release acceptance checklist](docs/RELEASE_CHECKLIST_RU.md) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
@@ -192,7 +184,6 @@ Report security issues privately to [info@lesv.info](mailto:info@lesv.info), wit
 
 ## Documentation
 
-- [3.5.0 release notes (Russian)](docs/ANDROID_3_5_0_RU.md)
 - [3.4.9: acceptance notes and changes (RU)](docs/ANDROID_3_4_9_RU.md)
 - [3.4.8: acceptance notes and changes (RU)](docs/ANDROID_3_4_8_RU.md)
 - [3.4.7: acceptance notes (RU)](docs/ANDROID_3_4_7_RU.md)
