@@ -1,9 +1,6 @@
 name: LESKOV Android — signed release candidate
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['docs/ANDROID_3_5_0_RU.md']
 
 permissions:
   contents: read
@@ -32,7 +29,7 @@ jobs:
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.9.2'
+          gradle-version: '9.3.1'
           cache-read-only: true
       - uses: actions/setup-python@v6
         with:
@@ -69,7 +66,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: LESKOV-3.5.0-dependency-audit
+          name: LESKOV-3.4.9-dependency-audit
           path: app/build/reports/security/
           if-no-files-found: warn
           retention-days: 14
@@ -107,36 +104,17 @@ jobs:
           LC_ALL=C keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab > release-output/aab-certificate.txt
           python3 tools/verify_aab_certificate.py release-output/aab-certificate.txt
           cp app/build/reports/security/release-dependencies.tsv app/build/reports/security/osv-report.json release-output/
-          cp "$APK" release-output/LESKOV-3.5.0.apk
-          cp app/build/outputs/bundle/release/app-release.aab release-output/LESKOV-3.5.0.aab
-          (cd release-output && sha256sum LESKOV-3.5.0.apk LESKOV-3.5.0.aab > SHA256SUMS.txt)
+          cp "$APK" release-output/LESKOV-3.4.9.apk
+          cp app/build/outputs/bundle/release/app-release.aab release-output/LESKOV-3.4.9.aab
+          (cd release-output && sha256sum LESKOV-3.4.9.apk LESKOV-3.4.9.aab > SHA256SUMS.txt)
           printf '%s\n' "$GITHUB_SHA" > release-output/source-commit.txt
       - name: Upload candidate (not a public release)
         uses: actions/upload-artifact@v6
         with:
-          name: LESKOV-3.5.0-signed-candidate
+          name: LESKOV-3.4.9-signed-candidate
           path: release-output/
           if-no-files-found: error
           retention-days: 14
       - name: Clean temporary Firebase config
         if: always()
         run: rm -f app/google-services.json "$RUNNER_TEMP/leskov-signing.jks"
-
-  publish:
-    needs: release
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v6
-        with:
-          name: LESKOV-3.5.0-signed-candidate
-          path: release-output
-      - name: Publish verified Android release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create v3.5.0 release-output/* --target "$GITHUB_SHA" --title "LESKOV для Android 3.5.0" --notes-file docs/ANDROID_3_5_0_RU.md
