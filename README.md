@@ -1,21 +1,21 @@
 <div align="center">
   <img src="app/src/main/res/drawable-nodpi/leskov_application_icon.png" width="104" alt="LESKOV">
   <h1>LESKOV for Android</h1>
-  <p>Listen to music, follow artists and chat with your community.</p>
+  <p>Discover tracks, follow artists and keep conversations going on Android.</p>
 
 [![Android CI](https://github.com/leskov-official/leskov-android/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/leskov-official/leskov-android/actions/workflows/android.yml)
   [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/oreo)
   [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
   [![Stable release](https://img.shields.io/badge/release-3.4.9-2863d9)](https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9)
 
-  **[Download APK · 3.4.9](https://github.com/leskov-official/leskov-android/releases/download/v3.4.9/LESKOV-3.4.9.apk) · [Open LESKOV](https://lesv.online/) · [All releases](https://github.com/leskov-official/leskov-android/releases) · [Support](mailto:info@lesv.info)**
+  **[LESKOV profile](https://github.com/leskov-official) · [Download APK · 3.4.9](https://github.com/leskov-official/leskov-android/releases/download/v3.4.9/LESKOV-3.4.9.apk) · [Open LESKOV](https://lesv.online/) · [All releases](https://github.com/leskov-official/leskov-android/releases) · [Support](mailto:info@lesv.info)**
 </div>
 
 ## Download and install
 
 Requires Android 8.0 or later. Get the signed APK above or visit the [official installation page](https://lesv.online/install.php). Debug builds are for testing only.
 
-**Already running versionCode 18?** Android normally blocks a downgrade to 3.4.9 (versionCode 17). Before uninstalling, check your account access and local data. You can use the [web app](https://lesv.online/) in the meantime.
+**Updating an existing installation?** Android normally blocks downgrades. Before uninstalling, check your account access and local data. You can use the [web app](https://lesv.online/) in the meantime.
 
 Use only a verified signed release APK. Compare the SHA-256 checksum with the release notes. Keep Google Play Protect enabled. If installation is blocked as harmful, stop and contact the developer. The web app is available as an alternative.
 
