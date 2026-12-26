@@ -13,6 +13,7 @@ import com.example.model.LESKOV_NAV_TABS
 import com.example.model.LeskovConstants
 import com.example.model.LeskovStrings
 import com.example.push.FcmTokenManager
+import com.example.push.FcmSessionGuard
 import com.example.ui.components.sendSupportEmail
 import com.example.viewmodel.LeskovViewModel
 import org.junit.Assert.assertEquals
@@ -494,6 +495,81 @@ class ExampleRobolectricTest {
     vm.onUserSessionDetected(43, true)
     vm.onUserSessionDetected(43, false)
     assertFalse(vm.uiState.value.lightWebsiteTheme)
+  }
+
+  @Test
+  fun `fcm stale completions cannot revive readiness after logout or account switch`() {
+    val guard = FcmSessionGuard()
+    val feedback = mutableListOf<String>()
+    guard.observe(42) { feedback.add("observe-A") }
+    val first = requireNotNull(guard.beginSync(42))
+    assertTrue(guard.runIfCurrent(first) { feedback.add("ready-A") })
+
+    guard.beginLogout(42) { feedback.add("invalidate-A") }
+    val unregister = requireNotNull(guard.logoutTicket())
+    assertFalse(guard.runIfCurrent(first) { feedback.add("stale-ready-A") })
+    assertNull(guard.beginSync(42))
+    // The website may emit another session event during its confirmed logout flow.
+    guard.observe(0) { feedback.add("premature-guest") }
+    assertTrue(guard.isCurrent(unregister))
+    guard.finishLogout(0) { feedback.add("guest") }
+
+    guard.observe(43) { feedback.add("observe-B") }
+    val second = requireNotNull(guard.beginSync(43))
+    assertFalse(guard.runIfCurrent(first) { feedback.add("stale-ready-A") })
+    assertFalse(guard.runIfCurrent(unregister) { feedback.add("stale-unregister") })
+    assertNull(guard.beginSync(42))
+    assertTrue(guard.runIfCurrent(second) { feedback.add("ready-B") })
+    assertEquals(listOf("observe-A", "ready-A", "invalidate-A", "guest", "observe-B", "ready-B"), feedback)
+  }
+
+  @Test
+  fun `fcm newer sync and failed logout invalidate old callbacks without blocking retry`() {
+    val guard = FcmSessionGuard()
+    val feedback = mutableListOf<String>()
+    assertNull(guard.beginSync(42))
+    guard.observe(42) { }
+    val first = requireNotNull(guard.beginSync(42))
+    guard.observe(42) { feedback.add("unexpected-reset") }
+    assertTrue(guard.isCurrent(first))
+    val newest = requireNotNull(guard.beginSync(42))
+    assertFalse(guard.runIfCurrent(first) { feedback.add("stale-ready") })
+    assertTrue(guard.runIfCurrent(newest) { feedback.add("latest-ready") })
+    guard.beginLogout(42) { }
+    val unregister = requireNotNull(guard.logoutTicket())
+    assertNull(guard.snapshot())
+    guard.finishLogout(42) { }
+    val retry = requireNotNull(guard.beginSync(42))
+    assertFalse(guard.runIfCurrent(unregister) { feedback.add("late-token-delete") })
+    assertFalse(guard.runIfCurrent(newest) { feedback.add("late-token-failure") })
+    assertTrue(guard.runIfCurrent(retry) { feedback.add("retry-ready") })
+    assertEquals(listOf("latest-ready", "retry-ready"), feedback)
+  }
+
+  @Test
+  fun `observed account switch and logout clear persisted fcm readiness`() {
+    val vm = LeskovViewModel(app)
+    val prefs = app.getSharedPreferences("leskov_fcm_prefs", Context.MODE_PRIVATE)
+    val token = "synthetic-token-for-test"
+    vm.onUserSessionDetected(0)
+    prefs.edit().putString("fcm_token", token)
+        .putString("last_synced_user_id", "42:${token.hashCode()}")
+        .putBoolean("delivery_verified", true).commit()
+    vm.onUserSessionDetected(42)
+    assertTrue(prefs.getBoolean("delivery_verified", false))
+    vm.onUserSessionDetected(43)
+    assertFalse(prefs.getBoolean("delivery_verified", true))
+    assertNull(prefs.getString("last_synced_user_id", null))
+
+    prefs.edit().putString("last_synced_user_id", "43:${token.hashCode()}")
+        .putBoolean("delivery_verified", true).commit()
+    val logout = requireNotNull(vm.beginLogout())
+    assertFalse(prefs.getBoolean("delivery_verified", true))
+    assertNull(prefs.getString("last_synced_user_id", null))
+    assertTrue(vm.finishLogout(logout, false))
+    assertEquals(43, vm.uiState.value.currentUserId)
+    assertFalse(prefs.getBoolean("delivery_verified", true))
+    prefs.edit().clear().commit()
   }
 
 }
