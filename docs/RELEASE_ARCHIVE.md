@@ -1,6 +1,6 @@
 # LESKOV Android release archive
 
-Historical records and retained fixes, preserved separately from the active [LESKOV Android 3.5.0 guide](../README.md). Earlier source tags and historical verification records remain preserved. [GitHub Releases](https://github.com/leskov-official/leskov-android/releases) lists the current public release. Do not use an older binary's checksum or verification report for the current APK.
+Historical records and retained fixes, preserved separately from the active [LESKOV Android 3.5.0 guide](../README.md). Earlier source history and historical verification records remain preserved. [GitHub Releases](https://github.com/leskov-official/leskov-android/releases) lists the current public release. Do not use an older binary's checksum or verification report for the current APK.
 
 ## Unpublished 3.4.10 candidate
 
@@ -65,9 +65,9 @@ Recorded on 27 November 2026 for the exact candidate from [signed build #7](http
 > [!IMPORTANT]
 > Compare the historical 3.4.9 APK against its own SHA-256: `6733f8ecb668755467b7f2918f32cadff765e351ec8328a45863836ff67483f8`. These results apply to the exact binary, not to subsequent rebuilds. They do not prove the absence of all vulnerabilities or malicious behavior. Certificate verification and device acceptance remain mandatory release gates.
 
-[Historical source tag v3.4.9](https://github.com/leskov-official/leskov-android/tree/v3.4.9)
+[Historical source commit for 3.4.9](https://github.com/leskov-official/leskov-android/commit/100b41888bff32cbce3b3c5f0aa1eabd58123bd8)
 
-The maintainer preserved the original signed APK/AAB, all uploaded release assets, checksums and release metadata in a private archive before removing the public release listing and its uploaded files. The historical signed files are no longer public downloads; the source tag remains available. The retained hash and report above identify the original binary, not an APK built from that tag today.
+The maintainer privately archived the original annotated tag, repository refs, signed APK/AAB, all uploaded release assets, checksums and release metadata before removing the public release listing, uploaded files and old public tag. The historical signed files and tag are no longer public downloads or references. The immutable source commit remains recorded above. The retained hash and report identify the original binary, not an APK rebuilt from that source today.
 
 ## Historical documentation
 
