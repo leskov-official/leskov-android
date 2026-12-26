@@ -1,6 +1,8 @@
 # LESKOV Android 3.5.0 — väljalaske kontroll ja vastuvõtutestid
 
-**26. detsember 2026** · [GitHubi väljalase v3.5.0](https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0) · [Ülevaade inglise keeles](../README.md) · [Dokument vene keeles](ANDROID_3_5_0_RU.md) · [Täielik testiplaan](RELEASE_CHECKLIST_ET.md)
+[English](ANDROID_3_5_0_EN.md) · [Русский](ANDROID_3_5_0_RU.md) · Eesti
+
+**26. detsember 2026** · [GitHubi väljalase v3.5.0](https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0) · [Ülevaade inglise keeles](../README.md) · [Täielik testiplaan](RELEASE_CHECKLIST_ET.md)
 
 > [!IMPORTANT]
 > Allkirjastatud faili kontroll, sõltuvuste analüüs ja liivakastide tulemused kehtivad ainult allpool nimetatud APK kohta. Need ei kinnita iseenesest tõuketeavituste tegelikku kohaletoimetamist, kõnede toimimist füüsilistel seadmetel ega praegust serveri juurutuse seisu. Omaniku eraldi telefonitesti tulemus on esitatud allpool.
@@ -50,7 +52,7 @@ ce2cb29cabb18f566b11b1c5e5a71ebdef077d81d3ac608cfe6b8d2493c217db
 | Täielik Zenboxi aruanne | 26.12.2026 21:33:18; 9/100, Non Malicious; üks analüüsi käigus loodud fail (dropped file) klassifitseeriti mittepahatahtlikuks |
 | R2DBox Firebase Installations | POST → HTTP 400 liivakastis; põhjus pole tuvastatud. See ei lükka ümber omaniku eraldi edukat tulemust tegelikul seadmel. |
 
-Versiooni 3.5.0 aruanne kehtib ainult selle APK kohta. Teiste järkude tulemused on säilitatud eraldi [väljalasete arhiivis](RELEASE_ARCHIVE.md) ja neid ei kanta üle praegusele versioonile. Allkirja, OSV analüüsi ega liivakastitesti ei saa pidada tõendiks kõigi turvanõrkuste puudumise kohta.
+Versiooni 3.5.0 aruanne kehtib ainult selle APK kohta. Teiste järkude tulemused on säilitatud eraldi [väljalasete arhiivis](RELEASE_ARCHIVE_ET.md) ja neid ei kanta üle praegusele versioonile. Allkirja, OSV analüüsi ega liivakastitesti ei saa pidada tõendiks kõigi turvanõrkuste puudumise kohta.
 
 ## Vastuvõtutestid füüsilisel seadmel ja töötavas serveris
 
@@ -73,10 +75,10 @@ Alltoodud kontrollide kohta tuleb eraldi fikseerida tegelik tulemus, kuupäev, s
 - [ ] Kontrollida sisse- ja väljalogimist, konto vahetamist, tõuketeavituste registreerimise ja registreeringu eemaldamise aegunud vastuseid ning tegeliku CSRF-vastuse vastavust praegusele liideselepingule.
 - [ ] Kontrollida eraldi FCM-i registreerimistunnuse saamist ja teavituste kohaletoimetamist igas režiimis: avatud ekraan, taust, Activity tavapärane sulgemine ja lukustuskuva; pärast seansi vahetust ei tohi eelmise konto teavitused ilmuda.
 - [ ] Kontrollida eraldi helikõnet ja kõnede täielikku testimaatriksit kahe testkonto vahel: loa andmine, keeldumine, tühistamine, uus katse, teisele lehele liikumine süsteemse loapäringu ajal, Activity vahetus ja kõne lõpetamine.
-- [ ] Võrrelda GitHub Releasesis ja ametlikul paigalduslehel oleva lõpliku APK SHA-256 kontrollsummat pärast faili veebisaidile üleslaadimist.
+- [x] Kontrollitud 27. detsembril 2026 (EET): ametlikult paigalduslehelt alla laaditud APK SHA-256 on sama mis eespool märgitud GitHubi väljalaskel.
 
 Vaata [praegust FCM-i liideselepingut](BACKEND_FCM_CONTRACT_ET.md), [Firebase Installationsi HTTP 400 vea tõrkeotsingut (vene keeles)](ANDROID_3_4_4_RU.md#firebase-installations--http-400) ning [üldist vastuvõtutestide plaani](RELEASE_CHECKLIST_ET.md). Varasemate väljalasete ajaloolised tulemused on säilitatud eraldi.
 
 ---
 
-[Turvapoliitika](../SECURITY.md) · [info@lesv.online](mailto:info@lesv.online) · [LESKOV](https://lesv.online/)
+[Turvapoliitika](SECURITY_ET.md) · [info@lesv.online](mailto:info@lesv.online) · [LESKOV](https://lesv.online/)

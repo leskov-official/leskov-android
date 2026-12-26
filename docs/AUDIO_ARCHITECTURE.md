@@ -1,5 +1,10 @@
 # Музыкальный движок LESKOV: текущее состояние и корректный путь
 
+[English](AUDIO_ARCHITECTURE_EN.md) · [Русский](AUDIO_ARCHITECTURE.md) · [Eesti](AUDIO_ARCHITECTURE_ET.md)
+
+> [!NOTE]
+> Исторический анализ архитектуры и технический план. Выводы и остававшиеся задачи ниже относятся к исходному коду на момент исследования, а не к текущему релизу.
+
 ## Что выяснено по коду
 
 Веб-сайт использует `scripts/player.js` с `window.__leskovPlayerManager`, активным плеером `active`, методом `pauseAll(except)` и HTMLMediaElement. В Android-проекте создан `LeskovMediaService` с уведомлением/блокировкой CPU, но он **не декодирует аудио и не владеет потоком**. Поток играет в Chromium WebView. Это принципиально: `FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK` и WakeLock сами по себе не делают плеер устойчивым к навигации и убийству процесса.

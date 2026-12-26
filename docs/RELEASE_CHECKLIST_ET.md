@@ -1,6 +1,8 @@
 # LESKOV — väljalaske-eelne vastuvõtutestide plaan
 
-[Venekeelne versioon](RELEASE_CHECKLIST_RU.md) · [Versiooni 3.5.0 kontrollitulemused](ANDROID_3_5_0_ET.md) · [Ingliskeelne README](../README.md)
+[English](RELEASE_CHECKLIST_EN.md) · [Русский](RELEASE_CHECKLIST_RU.md) · Eesti
+
+[Versiooni 3.5.0 kontrollitulemused](ANDROID_3_5_0_ET.md) · [Ingliskeelne README](../README.md)
 
 Iga stsenaariumi kohta märgi kuupäev, seadme mudel, Androidi versioon, logi ja tulemus PASS/FAIL/BLOCKED. Ära märgi PASS üksnes kompileerimise põhjal.
 

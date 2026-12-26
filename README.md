@@ -23,6 +23,10 @@
   <a href="mailto:info@lesv.online">Support</a>
 </p>
 
+<p align="center"><strong>Documentation language</strong><br>
+  English &nbsp;·&nbsp; <a href="docs/README_ET.md">Estonian</a> &nbsp;·&nbsp; <a href="docs/README_RU.md">Russian</a>
+</p>
+
 ---
 
 **Explore this guide**
@@ -71,7 +75,7 @@ Requires Android 8.0 or later. Download the [signed APK](https://github.com/lesk
 - Camera and microphone permission results are bound to their original trusted WebView document and request. Competing or canceled requests cannot receive another request's result.
 - Source regression tests cover account-generation and permission-request handling. Those tests are not physical-device acceptance or proof of the current production server integration.
 
-Detailed release review and device acceptance: [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md). Device acceptance checklist: [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md).
+Detailed release review and device acceptance: [English](docs/ANDROID_3_5_0_EN.md) · [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md). Device acceptance checklist: [English](docs/RELEASE_CHECKLIST_EN.md) · [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md).
 
 ## Release verification
 
@@ -88,7 +92,7 @@ Recorded on 26 December 2026 for the exact APK and AAB from [signed build #11](h
 | VirusTotal Behavior | R2DBox and Zenbox; detections, IDS and Sigma: not found; 9 informational MITRE signatures |
 | Full Zenbox report | 9/100, Non Malicious classification; generated 26 Dec 2026, 21:33:18; one dropped file classified non-malicious |
 | R2DBox observation | Firebase Installations POST returned HTTP 400; the sandbox observation does not establish its cause or invalidate the maintainer's separate physical-device result |
-| Physical Android (maintainer report, 26 Dec 2026) | Device registration for notifications, actual notification delivery and video calls worked in 3.5.0; full scenario matrix, recipient isolation and current live-server audit remain separate checks. See the 3.5.0 review in [Russian](docs/ANDROID_3_5_0_RU.md) or [Estonian](docs/ANDROID_3_5_0_ET.md) |
+| Physical Android (maintainer report, 26 Dec 2026) | Device registration for notifications, actual notification delivery and video calls worked in 3.5.0; full scenario matrix, recipient isolation and current live-server audit remain separate checks. See the 3.5.0 review: [English](docs/ANDROID_3_5_0_EN.md) · [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md) |
 
 **Artifact SHA-256**
 
@@ -155,7 +159,7 @@ python3 tools/test_final_ui.py
 gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-Debug builds can run without Firebase configuration; push delivery will be unavailable. Full FCM requires a real `app/google-services.json` registered for this package and the existing server integration. Backend FCM contract: [Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md). Do not commit credentials.
+Debug builds can run without Firebase configuration; push delivery will be unavailable. Full FCM requires a real `app/google-services.json` registered for this package and the existing server integration. Backend FCM contract: [English](docs/BACKEND_FCM_CONTRACT_EN.md) · [Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md). Do not commit credentials.
 
 ## Maintainer release workflow
 
@@ -183,7 +187,7 @@ apksigner verify --verbose --print-certs LESKOV-3.5.0.apk
 
 Every new candidate must have its own checksum, signing verification, OSV and security test evidence; do not reuse verification results from any earlier APK.
 
-Do not distribute until the release acceptance checklist ([Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md)) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
+Do not distribute until the release acceptance checklist ([English](docs/RELEASE_CHECKLIST_EN.md) · [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md)) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
 
 ### Release gates
 
@@ -208,7 +212,7 @@ The Android client uses HTTPS and first-party web messaging. Camera and micropho
 
 The backend and third-party dependencies are also part of the security review. On release builds, the OSV check sends only public Maven coordinates and versions; it stops signing on known matches or an incomplete check. The separate audit artifact records its result. It does not cover every library, build plugin, native binary or website script.
 
-For a Firebase HTTP 400, follow the backend and Firebase diagnostics guidance ([Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md)) rather than changing the package or signing key. VirusTotal reports must match the exact SHA-256 of the APK being distributed. A signature proves integrity and signing identity, not that the software is malware-free.
+For a Firebase HTTP 400, follow the backend and Firebase diagnostics guidance ([English](docs/BACKEND_FCM_CONTRACT_EN.md) · [Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md)) rather than changing the package or signing key. VirusTotal reports must match the exact SHA-256 of the APK being distributed. A signature proves integrity and signing identity, not that the software is malware-free.
 
 ### Report an issue privately
 
@@ -220,14 +224,15 @@ Email [info@lesv.online](mailto:info@lesv.online) without including account cred
 
 ### Current release
 
-- **3.5.0 release review and device acceptance:** [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md)
+- **3.5.0 release review and device acceptance:** [English](docs/ANDROID_3_5_0_EN.md) · [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md)
 
 ### Maintainer references
 
-- **Release acceptance test plan:** [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md)
-- **Backend FCM contract:** [Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md)
+- **Release acceptance test plan:** [English](docs/RELEASE_CHECKLIST_EN.md) · [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md)
+- **Backend FCM contract:** [English](docs/BACKEND_FCM_CONTRACT_EN.md) · [Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md)
 
-[Release archive](docs/RELEASE_ARCHIVE.md): earlier versions, historical checks and retained records.
+- **Security reporting policy:** [English](SECURITY.md) · [Russian](docs/SECURITY_RU.md) · [Estonian](docs/SECURITY_ET.md)
+- **Release archive and historical technical documentation:** [English](docs/RELEASE_ARCHIVE.md) · [Russian](docs/RELEASE_ARCHIVE_RU.md) · [Estonian](docs/RELEASE_ARCHIVE_ET.md)
 
 ---
 

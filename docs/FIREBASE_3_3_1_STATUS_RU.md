@@ -1,5 +1,7 @@
 # LESKOV 3.3.1 — проверка 4 ноября 2026
 
+Историческая документация · [English](FIREBASE_3_3_1_STATUS_EN.md) · Русский · [Eesti](FIREBASE_3_3_1_STATUS_ET.md)
+
 Android-код: c4a005d. GitHub Actions: https://github.com/leskov-official/leskov-android/actions/runs/41824617607
 
 Подтверждено журналом CI: секрет FIREBASE_ANDROID_CONFIG_BASE64 присутствует,

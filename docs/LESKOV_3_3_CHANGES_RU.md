@@ -1,5 +1,7 @@
 # LESKOV Android 3.3 — исправления по Samsung
 
+Историческая документация · [English](LESKOV_3_3_CHANGES_EN.md) · Русский · [Eesti](LESKOV_3_3_CHANGES_ET.md)
+
 Это патч к GitHub `leskov-official/leskov-android` поверх успешной сборки #5 (commit `4c9bd31`).
 
 ## Изменения, выполненные в Android-коде
