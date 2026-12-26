@@ -8,6 +8,7 @@ import com.example.data.LeskovPreferences
 import com.example.model.AppLanguage
 import com.example.model.LESKOV_NAV_TABS
 import com.example.model.LeskovConstants
+import com.example.push.FcmTokenManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,12 +74,17 @@ class LeskovViewModel(application: Application) : AndroidViewModel(application) 
     fun beginLogout(): String? {
         if (_uiState.value.logoutRequestId != null || _uiState.value.isCallActive) return null
         val id = java.util.UUID.randomUUID().toString()
+        // Invalidate pending token and registration callbacks before logout starts.
+        FcmTokenManager.beginSessionLogout(getApplication<Application>(), _uiState.value.currentUserId)
         _uiState.update { it.copy(logoutRequestId = id) }
         return id
     }
 
     fun finishLogout(id: String, confirmed: Boolean): Boolean {
         if (_uiState.value.logoutRequestId != id) return false
+        // Both failure and success end the logout generation; an old callback cannot revive it.
+        FcmTokenManager.finishSessionLogout(getApplication<Application>(),
+            if (confirmed) 0 else _uiState.value.currentUserId)
         _uiState.update { current ->
             if (confirmed) current.copy(logoutRequestId = null, isLoggedIn = false,
                 currentUserId = 0, authChecked = true, showAuthGate = false,
@@ -141,6 +147,8 @@ class LeskovViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun onUserSessionDetected(userId: Int, lightTheme: Boolean? = null) {
+        if (userId < 0 || _uiState.value.logoutRequestId != null) return
+        FcmTokenManager.observeSession(getApplication<Application>(), userId)
         val loggedIn = userId > 0
         _uiState.update { current ->
             if (current.logoutRequestId != null) return@update current
