@@ -181,7 +181,7 @@ fun LeskovMoreBottomSheet(
                 }
             )
 
-            // 4. Support Email info@lesv.info
+            // 4. Support e-mail (shared official contact)
             MoreSheetItem(
                 icon = Icons.Outlined.Email,
                 title = LeskovStrings.sheetSupport(language),
@@ -189,7 +189,7 @@ fun LeskovMoreBottomSheet(
                 tag = "sheet_support_item",
                 onClick = {
                     onDismiss()
-                    sendSupportEmail(context, onShowMessage)
+                    sendSupportEmail(context, language, onShowMessage)
                 }
             )
 
@@ -326,20 +326,23 @@ private fun MoreSheetItem(
     }
 }
 
-private fun sendSupportEmail(context: Context, onShowMessage: (String) -> Unit) {
+internal fun sendSupportEmail(context: Context, language: AppLanguage, onShowMessage: (String) -> Unit) {
     val email = LeskovConstants.SUPPORT_EMAIL
     try {
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("mailto:$email")
-            putExtra(Intent.EXTRA_SUBJECT, "Запрос в поддержку LESKOV Android")
+            putExtra(Intent.EXTRA_SUBJECT, LeskovStrings.supportEmailSubject(language))
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         context.startActivity(intent)
     } catch (_: Exception) {
-        // Fallback: copy email to clipboard if no email client application is configured
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        val clip = ClipData.newPlainText("LESKOV Support Email", email)
-        clipboard?.setPrimaryClip(clip)
-        onShowMessage("Email скопирован в буфер: $email")
+        // If a mail app cannot be opened, copy the same official address when possible.
+        val copied = runCatching {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                ?: return@runCatching false
+            clipboard.setPrimaryClip(ClipData.newPlainText(LeskovStrings.sheetSupport(language), email))
+            true
+        }.getOrDefault(false)
+        onShowMessage(if (copied) LeskovStrings.supportEmailCopied(language) else LeskovStrings.supportEmailCopyFailed(language))
     }
 }

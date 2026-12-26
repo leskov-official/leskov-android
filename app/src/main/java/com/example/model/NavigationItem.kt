@@ -43,7 +43,7 @@ object LeskovConstants {
     const val TERMS_URL = "https://lesv.online/terms.php"
     const val PRIVACY_URL = "https://lesv.online/privacy_policy.php"
     const val SETTINGS_URL = "https://lesv.online/profile.php?section=settings"
-    const val SUPPORT_EMAIL = "info@lesv.info"
+    const val SUPPORT_EMAIL = "info@lesv.online"
 
     fun buildUrl(path: String, lang: AppLanguage): String {
         val cleanPath = path.trimStart('/')

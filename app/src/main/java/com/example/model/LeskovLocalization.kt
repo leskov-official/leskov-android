@@ -279,9 +279,27 @@ object LeskovStrings {
     }
 
     fun sheetSupportSubtitle(lang: AppLanguage): String = when (lang) {
-        AppLanguage.ET -> "info@lesv.info (klõpsake kirjutamiseks või kopeerimiseks)"
-        AppLanguage.EN -> "info@lesv.info (tap to email or copy)"
-        AppLanguage.RU -> "info@lesv.info (нажмите для отправки или копирования)"
+        AppLanguage.ET -> "${LeskovConstants.SUPPORT_EMAIL} (klõpsake kirjutamiseks või kopeerimiseks)"
+        AppLanguage.EN -> "${LeskovConstants.SUPPORT_EMAIL} (tap to email or copy)"
+        AppLanguage.RU -> "${LeskovConstants.SUPPORT_EMAIL} (нажмите для отправки или копирования)"
+    }
+
+    fun supportEmailSubject(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ET -> "LESKOV Androidi tugipäring"
+        AppLanguage.EN -> "LESKOV Android support request"
+        AppLanguage.RU -> "Запрос в поддержку LESKOV Android"
+    }
+
+    fun supportEmailCopied(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ET -> "E-posti aadress kopeeritud lõikelauale: ${LeskovConstants.SUPPORT_EMAIL}"
+        AppLanguage.EN -> "Email address copied to clipboard: ${LeskovConstants.SUPPORT_EMAIL}"
+        AppLanguage.RU -> "Адрес скопирован в буфер обмена: ${LeskovConstants.SUPPORT_EMAIL}"
+    }
+
+    fun supportEmailCopyFailed(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ET -> "E-posti aadressi ei õnnestunud kopeerida: ${LeskovConstants.SUPPORT_EMAIL}"
+        AppLanguage.EN -> "Could not copy the email address: ${LeskovConstants.SUPPORT_EMAIL}"
+        AppLanguage.RU -> "Не удалось скопировать адрес: ${LeskovConstants.SUPPORT_EMAIL}"
     }
 
     fun sheetClearCache(lang: AppLanguage): String = when (lang) {
