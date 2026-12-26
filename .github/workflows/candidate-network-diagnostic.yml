@@ -32,7 +32,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
-      CANDIDATE_DIR: ${{ runner.temp }}/leskov-candidate
       CANDIDATE_SOURCE: 839ebd0b14798b852682ec7960bab241b38610d2
       EXPECTED_CERT_SHA256: 529ec8e62e4711e31492c320c664b1ea4ad1a77de33bdd9ad69542e7cc4e7938
     steps:
@@ -44,13 +43,16 @@ jobs:
           ref: ${{ env.CANDIDATE_SOURCE }}
           path: candidate-source
           persist-credentials: false
+      - name: Initialize runner-scoped candidate directory
+        shell: bash
+        run: printf 'CANDIDATE_DIR=%s/leskov-candidate\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Download exact signed artifact from successful run 51991846942
         uses: actions/download-artifact@v6
         with:
           github-token: ${{ github.token }}
           run-id: 51991846942
           artifact-ids: 17929825515
-          path: ${{ env.CANDIDATE_DIR }}
+          path: ${{ runner.temp }}/leskov-candidate
       - name: Check immutable artifact and prior resolved dependency evidence
         shell: bash
         run: |
@@ -116,4 +118,4 @@ jobs:
       - name: Remove temporary candidate and identity files
         if: always()
         shell: bash
-        run: rm -rf "$CANDIDATE_DIR" "$RUNNER_TEMP/diagnostic-signature.txt" "$RUNNER_TEMP/diagnostic-badging.txt"
+        run: rm -rf "${CANDIDATE_DIR:-$RUNNER_TEMP/leskov-candidate}" "$RUNNER_TEMP/diagnostic-signature.txt" "$RUNNER_TEMP/diagnostic-badging.txt"
