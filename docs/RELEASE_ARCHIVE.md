@@ -7,7 +7,7 @@ Historical records and retained fixes, preserved separately from the active [LES
 > [!NOTE]
 > The previously tested, unpublished 3.4.10 candidate used a different binary and had a separate unresolved sandbox IDS finding. Its results are not transferred to 3.5.0. The separate 3.5.0 report records no IDS match for the 3.5.0 APK; it does not establish the cause of the earlier alert.
 
-Historical records: [signed build #10](https://github.com/leskov-official/leskov-android/actions/runs/51991846942) · [VirusTotal report for its exact APK](https://www.virustotal.com/gui/file/e75c32718707e6a9e2fc23d17c24a02efbfc27aa470e1660528067eec684a029) · [network diagnostic run #7](https://github.com/leskov-official/leskov-android/actions/runs/52005501974). The diagnostic observations did not resolve the earlier IDS finding and are not an antivirus verdict. The diagnostic workflow was pinned to that historical candidate; it is not evidence for the current release.
+Historical records: [signed build #10](https://github.com/leskov-official/leskov-android/actions/runs/51991846942) · [VirusTotal report for its exact APK](https://www.virustotal.com/gui/file/e75c32718707e6a9e2fc23d17c24a02efbfc27aa470e1660528067eec684a029) · network diagnostic run #7 (ID `52005501974`, unsuccessful/incomplete). The diagnostic observations did not resolve the earlier IDS finding and are not an antivirus verdict. The diagnostic workflow was pinned to that historical candidate; it is not evidence for the current release. The maintainer privately archived metadata and available logs for unsuccessful and cancelled Actions runs before removing those records from the public Actions list. Their absence from that list does not mean all past runs succeeded.
 
 ## What's new in 3.4.9
 
