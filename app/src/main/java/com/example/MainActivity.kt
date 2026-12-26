@@ -85,6 +85,7 @@ import com.example.ui.theme.LeskovSurface
 import com.example.ui.theme.LeskovSurfaceVariant
 import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.LeskovViewModel
+import com.example.web.WebRtcPermissionGate
 
 class MainActivity : ComponentActivity() {
 
@@ -94,7 +95,15 @@ class MainActivity : ComponentActivity() {
     private val fullscreenVideoHost by lazy { com.example.ui.components.FullscreenVideoHost(this) }
 
     private var pendingFilePathCallback: ValueCallback<Array<Uri>>? = null
-    private var pendingPermissionRequest: PermissionRequest? = null
+    private val mediaPermissionGate by lazy {
+        WebRtcPermissionGate<PermissionRequest>(
+            isAndroidPermissionGranted = { permission ->
+                ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+            },
+            grant = { request, resources -> request.grant(resources) },
+            deny = { request -> request.deny() }
+        )
+    }
 
     private fun navigatePreservingMusic(url: String) {
         val page = webViewRef ?: return
@@ -108,6 +117,10 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
 
         super.onCreate(savedInstanceState)
+        // The restored ActivityResult callback may still belong to an old, destroyed WebView.
+        mediaPermissionGate.restoreOutstandingPrompt(
+            savedInstanceState?.getBoolean("media_permission_prompt_in_flight") == true
+        )
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -160,45 +173,12 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onNavigate = { url -> navigatePreservingMusic(url) },
-                    onCancelMediaPermission = { request ->
-                        if (pendingPermissionRequest === request) pendingPermissionRequest = null
-                    },
-                    onRequestMediaPermission = { request ->
-                        // Only one origin-owned WebRTC request may be active at a time.
-                        pendingPermissionRequest?.let { runCatching { it.deny() } }
-                        pendingPermissionRequest = request
-                        val resources = request.resources
-                        var needCamera = false
-                        var needMic = false
-                        for (r in resources) {
-                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE == r) needCamera = true
-                            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE == r) needMic = true
-                        }
-
-                        // Never grant RESOURCE_PROTECTED_MEDIA_ID or unknown resources blindly.
-                        if (resources.isEmpty() || resources.any {
-                                it != PermissionRequest.RESOURCE_VIDEO_CAPTURE &&
-                                it != PermissionRequest.RESOURCE_AUDIO_CAPTURE
-                            }) {
-                            request.deny()
-                            pendingPermissionRequest = null
-                            return@LeskovApp
-                        }
-
-                        val permissionsToAsk = mutableListOf<String>()
-                        if (needCamera && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                            permissionsToAsk.add(Manifest.permission.CAMERA)
-                        }
-                        if (needMic && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                            permissionsToAsk.add(Manifest.permission.RECORD_AUDIO)
-                        }
-
-                        if (permissionsToAsk.isEmpty()) {
-                            if (isTrustedCurrentPage()) request.grant(resources) else request.deny()
-                            pendingPermissionRequest = null
-                        } else {
-                            mediaPermissionsLauncher.launch(permissionsToAsk.toTypedArray())
-                        }
+                    onCancelMediaPermission = { request -> mediaPermissionGate.cancel(request) },
+                    onMediaPermissionDocumentChanged = { mediaPermissionGate.invalidateStaleDocument() },
+                    onRequestMediaPermission = { request, isOriginalDocument ->
+                        mediaPermissionGate.request(request, request.resources,
+                            stillCurrent = { isTrustedCurrentPage() && isOriginalDocument() },
+                            launch = { permissions -> mediaPermissionsLauncher.launch(permissions) })
                     }
                 )
             }
@@ -225,15 +205,7 @@ class MainActivity : ComponentActivity() {
     private val mediaPermissionsLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
-        val request = pendingPermissionRequest
-        pendingPermissionRequest = null
-        if (request != null) {
-            val allGranted = grants.isNotEmpty() && grants.values.all { it }
-            runCatching {
-                if (allGranted && isTrustedCurrentPage()) request.grant(request.resources)
-                else request.deny()
-            }
-        }
+        mediaPermissionGate.complete(grants)
     }
 
     private fun isTrustedCurrentPage(): Boolean {
@@ -254,6 +226,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("media_permission_prompt_in_flight", mediaPermissionGate.runtimePromptInFlight)
         webViewRef?.let { page ->
             val state = Bundle()
             if (page.saveState(state) != null) outState.putBundle("web_state", state)
@@ -278,8 +251,7 @@ class MainActivity : ComponentActivity() {
         fullscreenVideoHost.hide()
         pendingFilePathCallback?.onReceiveValue(null)
         pendingFilePathCallback = null
-        pendingPermissionRequest?.let { runCatching { it.deny() } }
-        pendingPermissionRequest = null
+        mediaPermissionGate.close()
         webViewRef = null
         super.onDestroy()
     }
@@ -307,9 +279,10 @@ fun LeskovApp(
     onSetWebView: (WebView) -> Unit,
     getWebView: () -> WebView?,
     onOpenFileChooser: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
-    onRequestMediaPermission: (PermissionRequest) -> Unit,
+    onRequestMediaPermission: (PermissionRequest, () -> Boolean) -> Unit,
     onCancelMediaPermission: (PermissionRequest) -> Unit,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    onMediaPermissionDocumentChanged: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -439,6 +412,7 @@ fun LeskovApp(
                 onFileChooserRequested = onOpenFileChooser,
                 onPermissionRequested = onRequestMediaPermission,
                 onPermissionCancelled = onCancelMediaPermission,
+                onPermissionDocumentChanged = onMediaPermissionDocumentChanged,
                 onNativePushRequested = requestNotifications,
                 onWebViewCreated = onSetWebView,
                 fullscreenVideoHost = fullscreenVideoHost,

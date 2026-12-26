@@ -71,6 +71,14 @@ check('System status bar inset protects web content', '.windowInsetsPadding(Wind
 check('Bottom navigation responds to IME', 'keyboardVisible' in main and 'WindowInsets.ime' in main)
 check('Guest gate and offline overlays animate', main.count('AnimatedVisibility(') >= 4)
 check('Runtime web media grant checks current first-party page', 'isTrustedCurrentPage()' in main)
+rtc=(root/'app/src/main/java/com/example/web/WebRtcPermissionGate.kt').read_text()
+check('WebRTC permissions retain their original document and trusted origin',
+      'mediaDocument.isCurrent(' in web and 'mediaDocument.update(url, newDocument = true)' in web and
+      'mediaDocument.update(url)' in web and 'isTrustedCurrentPage() && isOriginalDocument()' in main)
+check('WebRTC uses the serialized gate with exact OS grant rechecks',
+      'mediaPermissionGate.complete(grants)' in main and 'mediaPermissionGate.cancel(request)' in main and
+      'mediaPermissionGate.invalidateStaleDocument()' in main and 'runtimePromptInFlight' in rtc and
+      'item.requestedPermissions.all { grants[it] == true }' in rtc and 'item.permissions.all(::hasPermission)' in rtc)
 nav=(root/'app/src/main/java/com/example/ui/components/LeskovBottomBar.kt').read_text()
 check('Compact six-tab navigation without scrolling', 'animateColorAsState(' in nav and 'horizontalScroll(' not in nav and '.weight(1f)' in nav)
 auth=(root/'app/src/main/java/com/example/ui/components/LeskovAuthGate.kt').read_text()
