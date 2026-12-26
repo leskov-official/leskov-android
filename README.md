@@ -61,7 +61,7 @@ Requires Android 8.0 or later. Download the [signed APK](https://github.com/lesk
 - **Notifications:** FCM integration, deep links to conversations, sender avatars when available; OS privacy settings apply.
 - **Personalization:** light, dark and seasonal website themes; native guest navigation.
 
-**Available languages:** [English](https://lesv.online/index.php?home_lang_select=en) · [Eesti](https://lesv.online/index.php?home_lang_select=et) · [Русский](https://lesv.online/index.php?home_lang_select=ru) (links open LESKOV in the selected language).
+**Available languages:** [English](https://lesv.online/index.php?home_lang_select=en) · [Estonian](https://lesv.online/index.php?home_lang_select=et) · [Russian](https://lesv.online/index.php?home_lang_select=ru) (links open LESKOV in the selected language).
 
 ## What's new in 3.5.0
 
@@ -71,11 +71,7 @@ Requires Android 8.0 or later. Download the [signed APK](https://github.com/lesk
 - Camera and microphone permission results are bound to their original trusted WebView document and request. Competing or canceled requests cannot receive another request's result.
 - Source regression tests cover account-generation and permission-request handling. Those tests are not physical-device acceptance or proof of the current production server integration.
 
-**Русский:** актуальный адрес поддержки, защита от устаревших ответов регистрации push при смене аккаунта и корректная привязка разрешений камеры и микрофона к запросу WebView.
-
-**Eesti:** uuendatud tugiaadress; kontovahetusel eiratakse aegunud push-registreerimise vastuseid ning kaamera- ja mikrofoniload seotakse õige WebView päringuga.
-
-See the [3.5.0 release review (RU)](docs/ANDROID_3_5_0_RU.md) and [device acceptance checklist (RU)](docs/RELEASE_CHECKLIST_RU.md) for verified and outstanding checks.
+Detailed release review and device acceptance: [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md). See the [device acceptance checklist](docs/RELEASE_CHECKLIST_RU.md) for all test scenarios.
 
 ## Release verification
 
@@ -92,7 +88,7 @@ Recorded on 26 December 2026 for the exact APK and AAB from [signed build #11](h
 | VirusTotal Behavior | R2DBox and Zenbox; detections, IDS and Sigma: not found; 9 informational MITRE signatures |
 | Full Zenbox report | 9/100, Non Malicious classification; generated 26 Dec 2026, 21:33:18; one dropped file classified non-malicious |
 | R2DBox observation | Firebase Installations POST returned HTTP 400; the sandbox observation does not establish its cause or invalidate the maintainer's separate physical-device result |
-| Physical Android (maintainer report, 26 Dec 2026) | Device registration for notifications, actual notification delivery and video calls worked in 3.5.0; full scenario matrix, recipient isolation and current live-server audit remain separate checks. See [3.5.0 review](docs/ANDROID_3_5_0_RU.md) |
+| Physical Android (maintainer report, 26 Dec 2026) | Device registration for notifications, actual notification delivery and video calls worked in 3.5.0; full scenario matrix, recipient isolation and current live-server audit remain separate checks. See the 3.5.0 review in [Russian](docs/ANDROID_3_5_0_RU.md) or [Estonian](docs/ANDROID_3_5_0_ET.md) |
 
 **Artifact SHA-256**
 
@@ -224,11 +220,12 @@ Email [info@lesv.online](mailto:info@lesv.online) without including account cred
 
 ### Current release
 
-- [3.5.0: release review and device acceptance (RU)](docs/ANDROID_3_5_0_RU.md)
+- [3.5.0 release review and device acceptance — Russian](docs/ANDROID_3_5_0_RU.md)
+- [3.5.0 release review and device acceptance — Estonian](docs/ANDROID_3_5_0_ET.md)
 
 ### Maintainer references
 
-- [Release acceptance test plan (RU)](docs/RELEASE_CHECKLIST_RU.md)
+- [Release acceptance test plan (Russian)](docs/RELEASE_CHECKLIST_RU.md)
 - [Backend FCM contract](docs/BACKEND_FCM_CONTRACT.md)
 
 [Release archive](docs/RELEASE_ARCHIVE.md): earlier versions, historical checks and retained records.

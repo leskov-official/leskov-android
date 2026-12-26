@@ -1,6 +1,6 @@
 # LESKOV Android 3.5.0 — проверка релиза и приёмка
 
-**26 декабря 2026 года** · [GitHub Release v3.5.0](https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0) · [README](../README.md) · [Полный тест-план](RELEASE_CHECKLIST_RU.md)
+**26 декабря 2026 года** · [GitHub Release v3.5.0](https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0) · [Обзор на английском](../README.md) · [Документ на эстонском](ANDROID_3_5_0_ET.md) · [Полный тест-план](RELEASE_CHECKLIST_RU.md)
 
 > [!IMPORTANT]
 > Проверка подписанного файла, анализ зависимостей и результаты песочниц относятся только к указанному ниже APK. Они не подтверждают фактическую доставку push, работу звонков на физических устройствах или состояние текущего серверного развёртывания сами по себе. Отдельный результат владельца на телефоне приведён ниже.
@@ -11,9 +11,6 @@
 - Регистрация и отвязка FCM проверяют идентификатор авторизованного пользователя в ответе CSRF и привязаны к поколению сессии, чтобы устаревшие асинхронные ответы не меняли состояние новой сессии.
 - Результаты системного запроса камеры и микрофона принадлежат конкретному запросу и доверенному документу WebView. Конкурирующие и отменённые запросы не должны получать чужой результат. Проверки на физическом устройстве перечислены ниже.
 - Сохранены package ID, прежний сертификат, минимальная версия Android и разрешения.
-
-**EN:** Updated support contact, account-scoped FCM registration and WebView permission-request lifecycle fixes.  
-**ET:** Uuendatud tugiaadress, kontoga seotud FCM-i registreerimine ning WebView loa päringute elutsükli parandused.
 
 ## Идентификация сборки
 
