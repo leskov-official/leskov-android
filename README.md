@@ -8,7 +8,7 @@
   [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
   [![Stable release](https://img.shields.io/badge/release-3.4.9-2863d9)](https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9)
 
-  **[LESKOV profile](https://github.com/leskov-official) · [Download APK · 3.4.9](https://github.com/leskov-official/leskov-android/releases/download/v3.4.9/LESKOV-3.4.9.apk) · [Open LESKOV](https://lesv.online/) · [All releases](https://github.com/leskov-official/leskov-android/releases) · [Support](mailto:info@lesv.info)**
+  **[LESKOV profile](https://github.com/leskov-official) · [Download APK · 3.4.9](https://github.com/leskov-official/leskov-android/releases/download/v3.4.9/LESKOV-3.4.9.apk) · [Open LESKOV](https://lesv.online/) · [All releases](https://github.com/leskov-official/leskov-android/releases) · [Support](mailto:info@lesv.online)**
 </div>
 
 ## Download and install
