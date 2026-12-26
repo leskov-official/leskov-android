@@ -19,7 +19,7 @@
 </p>
 <p align="center">
   <a href="https://github.com/leskov-official">LESKOV profile</a> &nbsp;·&nbsp;
-  <a href="https://github.com/leskov-official/leskov-android/releases">All releases</a> &nbsp;·&nbsp;
+  <a href="https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0">Release details</a> &nbsp;·&nbsp;
   <a href="mailto:info@lesv.online">Support</a>
 </p>
 
@@ -27,7 +27,7 @@
 
 **Explore this guide**
 
-[Install](#download-and-install) · [Experience](#experience) · [What's new](#whats-new-in-350) · [Earlier releases](#whats-new-in-349) · [Verification results](#release-verification)
+[Install](#download-and-install) · [Experience](#experience) · [What's new](#whats-new-in-350) · [Verification results](#release-verification)
 
 [Platform](#platform) · [Developer setup](#developer-setup) · [Security](#security-and-privacy) · [Documentation](#documentation)
 
@@ -61,7 +61,7 @@ Requires Android 8.0 or later. Download the [signed APK](https://github.com/lesk
 - **Notifications:** FCM integration, deep links to conversations, sender avatars when available; OS privacy settings apply.
 - **Personalization:** light, dark and seasonal website themes; native guest navigation.
 
-**Available languages:** [English](https://lesv.online/index.php?home_lang_select=en) · [Eesti](https://lesv.online/index.php?home_lang_select=et) · [Русский](https://lesv.online/index.php?home_lang_select=ru) (links open LESKOV in the selected language).
+**Available languages:** [English](https://lesv.online/index.php?home_lang_select=en) · [Estonian](https://lesv.online/index.php?home_lang_select=et) · [Russian](https://lesv.online/index.php?home_lang_select=ru) (links open LESKOV in the selected language).
 
 ## What's new in 3.5.0
 
@@ -71,49 +71,7 @@ Requires Android 8.0 or later. Download the [signed APK](https://github.com/lesk
 - Camera and microphone permission results are bound to their original trusted WebView document and request. Competing or canceled requests cannot receive another request's result.
 - Source regression tests cover account-generation and permission-request handling. Those tests are not physical-device acceptance or proof of the current production server integration.
 
-**Русский:** актуальный адрес поддержки, защита от устаревших ответов регистрации push при смене аккаунта и корректная привязка разрешений камеры и микрофона к запросу WebView.
-
-**Eesti:** uuendatud tugiaadress; kontovahetusel eiratakse aegunud push-registreerimise vastuseid ning kaamera- ja mikrofoniload seotakse õige WebView päringuga.
-
-See the [3.5.0 release review (RU)](docs/ANDROID_3_5_0_RU.md) and [device acceptance checklist (RU)](docs/RELEASE_CHECKLIST_RU.md) for verified and outstanding checks.
-
-## What's new in 3.4.9
-
-- One native-only winter control position for all pages, guest and signed-in modes; the holiday control gets a separate non-overlapping slot when visible.
-- Shared dark Pause ink for the site's regular video players, video circles and Search/Discover catalog player; also covers system theme when it is dark. Requires the matching 3.4.9 server CSS patch for browsers.
-- Density-independent LESKOV monogram for media, push and Firebase default notification icons. SystemUI chooses tint and size. The original owner-supplied festive logo is retained byte-for-byte as the app and round icon.
-- Existing attachment, messaging, logout, signing and security rules are retained.
-
-See the [3.4.9 acceptance notes](docs/ANDROID_3_4_9_RU.md). Its native support menu may still display the former address; use [info@lesv.online](mailto:info@lesv.online) directly for support. Security results are specific to the exact binary; see the verification section below. Android and OEM launchers may mask the app icon or use cached icons temporarily; the status bar is monochrome by design.
-
-<details>
-<summary>Earlier releases and retained fixes</summary>
-
-### 3.4.8
-
-- Independent thread scrolling, attachment width constraints, Android photo picker and attachment reset. See [3.4.8 acceptance](docs/ANDROID_3_4_8_RU.md).
-
-### 3.4.7
-
-- Website-native messenger layout, direct message routing, sender previews, registered-device notification center, and multi-photo handling. Requires the matching backend patch. See [3.4.7 acceptance](docs/ANDROID_3_4_7_RU.md).
-
-### Inherited 3.4.4 improvements
-
-- Attachment selections now require a resolvable external content provider and an explicit temporary read grant. App-owned and same-UID providers, non-content URIs and invalid multi-file selections are rejected. A result from a navigated-away document is discarded.
-- Cloud backup and Android device-to-device transfer exclude app-private storage, preferences, databases and WebView session state.
-- Firebase configuration preflight validates the matching Android client, project number, app ID and key format without printing credentials. Token failures clear cached readiness; successful device registration is not proof of actual push delivery.
-- The signed workflow checks resolved Maven runtime modules against OSV before signing, verifies both APK and AAB signing identities, and uses updated Node 24 Actions. The OSV audit is a known-advisory check, not an antivirus scan.
-- Dialog layout improvements from 3.4.3 are retained and regression-tested at narrow and IME-reduced viewports.
-
-### Retained 3.4.3 improvements
-
-- The messenger follows the site’s responsive layout; native constraints limit horizontal overflow and allow the message thread to scroll independently.
-- The native bottom bar hides for the keyboard; the WebView accounts for IME and system insets.
-- The app keeps its existing package, scoped first-party web bridges, TLS checks, session and notification integrations. The site owns music playback; Android MediaSession reflects playback status.
-- WebView Safe Browsing remains enabled; file URL access is disabled. File selection is restricted to content URIs on the trusted page. External intent launches from page navigation require a user gesture.
-- Signed release candidate workflow verifies the package, version, signing certificate, non-debuggable flag and SHA-256. Manual workflow runs produce a candidate for review.
-
-</details>
+Detailed release review and device acceptance: [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md). Device acceptance checklist: [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md).
 
 ## Release verification
 
@@ -130,7 +88,7 @@ Recorded on 26 December 2026 for the exact APK and AAB from [signed build #11](h
 | VirusTotal Behavior | R2DBox and Zenbox; detections, IDS and Sigma: not found; 9 informational MITRE signatures |
 | Full Zenbox report | 9/100, Non Malicious classification; generated 26 Dec 2026, 21:33:18; one dropped file classified non-malicious |
 | R2DBox observation | Firebase Installations POST returned HTTP 400; the sandbox observation does not establish its cause or invalidate the maintainer's separate physical-device result |
-| Physical Android (maintainer report, 26 Dec 2026) | Device registration for notifications, actual notification delivery and video calls worked in 3.5.0; full scenario matrix, recipient isolation and current live-server audit remain separate checks. See [3.5.0 review](docs/ANDROID_3_5_0_RU.md) |
+| Physical Android (maintainer report, 26 Dec 2026) | Device registration for notifications, actual notification delivery and video calls worked in 3.5.0; full scenario matrix, recipient isolation and current live-server audit remain separate checks. See the 3.5.0 review in [Russian](docs/ANDROID_3_5_0_RU.md) or [Estonian](docs/ANDROID_3_5_0_ET.md) |
 
 **Artifact SHA-256**
 
@@ -145,27 +103,8 @@ AAB  ce2cb29cabb18f566b11b1c5e5a71ebdef077d81d3ac608cfe6b8d2493c217db
 529ec8e62e4711e31492c320c664b1ea4ad1a77de33bdd9ad69542e7cc4e7938
 ```
 
-> [!NOTE]
-> The previously tested, unpublished 3.4.10 candidate used a different binary and had a separate unresolved sandbox IDS finding. Its results are not transferred to 3.5.0. The current report records no IDS match for this exact APK; it does not establish the cause of the earlier alert.
-
 > [!IMPORTANT]
 > Security reports are observations tied to the exact binary and analysis conditions, not a guarantee of security. Keep Play Protect enabled. Successful signing, dependency checks and sandbox results are not physical-device acceptance. The maintainer's separate device report confirms the basic notification and video-call flows; it does not establish every device, permission, account or live-server scenario.
-
-### 3.4.9
-
-Recorded on 27 November 2026 for the exact candidate from [signed build #7](https://github.com/leskov-official/leskov-android/actions/runs/45983888176).
-
-| Check | Recorded result |
-|---|---|
-| Source | `100b418` (merge of PR #8) |
-| CI and signed build | Successful |
-| APK and AAB checksum validation | Passed |
-| OSV runtime dependency audit | 151 modules; no known findings |
-| VirusTotal | [0/66 detections](https://www.virustotal.com/gui/file/6733f8ecb668755467b7f2918f32cadff765e351ec8328a45863836ff67483f8) |
-| Sandbox behavior | No detections, IDS or Sigma matches reported; 9 informational MITRE signatures |
-
-> [!IMPORTANT]
-> Compare the historical 3.4.9 APK against its own SHA-256: `6733f8ecb668755467b7f2918f32cadff765e351ec8328a45863836ff67483f8`. These results apply to the exact binary, not to subsequent rebuilds. They do not prove the absence of all vulnerabilities or malicious behavior. Certificate verification and device acceptance remain mandatory release gates.
 
 ## Platform
 
@@ -216,7 +155,7 @@ python3 tools/test_final_ui.py
 gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-Debug builds can run without Firebase configuration; push delivery will be unavailable. Full FCM requires a real `app/google-services.json` registered for this package and the existing server integration. See [backend contract](docs/BACKEND_FCM_CONTRACT.md). Do not commit credentials.
+Debug builds can run without Firebase configuration; push delivery will be unavailable. Full FCM requires a real `app/google-services.json` registered for this package and the existing server integration. Backend FCM contract: [Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md). Do not commit credentials.
 
 ## Maintainer release workflow
 
@@ -244,7 +183,7 @@ apksigner verify --verbose --print-certs LESKOV-3.5.0.apk
 
 Every new candidate must have its own checksum, signing verification, OSV and security test evidence; do not reuse verification results from any earlier APK.
 
-Do not distribute until [the release acceptance checklist](docs/RELEASE_CHECKLIST_RU.md) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
+Do not distribute until the release acceptance checklist ([Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md)) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
 
 ### Release gates
 
@@ -269,7 +208,7 @@ The Android client uses HTTPS and first-party web messaging. Camera and micropho
 
 The backend and third-party dependencies are also part of the security review. On release builds, the OSV check sends only public Maven coordinates and versions; it stops signing on known matches or an incomplete check. The separate audit artifact records its result. It does not cover every library, build plugin, native binary or website script.
 
-For a Firebase HTTP 400, follow [the diagnostics guide](docs/ANDROID_3_4_4_RU.md) rather than changing the package or signing key. VirusTotal reports must match the exact SHA-256 of the APK being distributed. A signature proves integrity and signing identity, not that the software is malware-free.
+For a Firebase HTTP 400, follow the backend and Firebase diagnostics guidance ([Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md)) rather than changing the package or signing key. VirusTotal reports must match the exact SHA-256 of the APK being distributed. A signature proves integrity and signing identity, not that the software is malware-free.
 
 ### Report an issue privately
 
@@ -279,19 +218,16 @@ Email [info@lesv.online](mailto:info@lesv.online) without including account cred
 
 ## Documentation
 
-### Release notes
+### Current release
 
-- [3.5.0: release review and device acceptance (RU)](docs/ANDROID_3_5_0_RU.md)
-- [3.4.9: acceptance notes and changes (RU)](docs/ANDROID_3_4_9_RU.md)
-- [3.4.8: acceptance notes and changes (RU)](docs/ANDROID_3_4_8_RU.md)
-- [3.4.7: acceptance notes (RU)](docs/ANDROID_3_4_7_RU.md)
-- [3.4.4: security, Firebase and release notes (RU)](docs/ANDROID_3_4_4_RU.md)
-- [3.4.3: fixes (RU)](docs/ANDROID_3_4_3_RU.md)
+- **3.5.0 release review and device acceptance:** [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md)
 
 ### Maintainer references
 
-- [Release acceptance test plan (RU)](docs/RELEASE_CHECKLIST_RU.md)
-- [Backend FCM contract](docs/BACKEND_FCM_CONTRACT.md)
+- **Release acceptance test plan:** [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md)
+- **Backend FCM contract:** [Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md)
+
+[Release archive](docs/RELEASE_ARCHIVE.md): earlier versions, historical checks and retained records.
 
 ---
 
