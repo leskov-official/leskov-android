@@ -47,6 +47,7 @@ import com.example.push.FcmTokenManager
 import com.example.model.LeskovConstants
 import com.example.viewmodel.PageFailure
 import com.example.viewmodel.LeskovViewModel
+import com.example.web.WebRtcDocumentGeneration
 
 // Audio state messages are received via androidx.webkit WebMessageListener below.
 // Unlike addJavascriptInterface, it restricts the bridge to the trusted first-party origin
@@ -57,12 +58,13 @@ import com.example.viewmodel.LeskovViewModel
 fun LeskovWebView(
     viewModel: LeskovViewModel,
     onFileChooserRequested: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
-    onPermissionRequested: (PermissionRequest) -> Unit,
+    onPermissionRequested: (PermissionRequest, () -> Boolean) -> Unit,
     onPermissionCancelled: (PermissionRequest) -> Unit,
     onNativePushRequested: () -> Unit,
     modifier: Modifier = Modifier,
     onWebViewCreated: (WebView) -> Unit = {},
-    fullscreenVideoHost: FullscreenVideoHost? = null
+    fullscreenVideoHost: FullscreenVideoHost? = null,
+    onPermissionDocumentChanged: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val audioBridgeScript = remember { context.assets.open("leskov-player-bridge.js").bufferedReader().use { it.readText() } }
@@ -91,6 +93,7 @@ fun LeskovWebView(
         """.trimIndent()
     }
 
+    val mediaDocument = remember { WebRtcDocumentGeneration() }
     val webView = remember {
         WebView(context).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -237,6 +240,7 @@ fun LeskovWebView(
                 override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
                     documentGeneration++
+                    if (mediaDocument.update(url, newDocument = true)) onPermissionDocumentChanged()
                     url?.let { viewModel.onPageStarted(it) }
                 }
 
@@ -269,6 +273,8 @@ fun LeskovWebView(
 
                 override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                     super.doUpdateVisitedHistory(view, url, isReload)
+                    // Also invalidate on same-document history navigation, including A → B → A.
+                    if (mediaDocument.update(url)) onPermissionDocumentChanged()
                     if (url != null && WebNavigation.isTrustedUri(Uri.parse(url))) {
                         viewModel.onUrlChanged(url)
                         view?.let { viewModel.setCanGoBack(it.canGoBack()) }
@@ -312,6 +318,8 @@ fun LeskovWebView(
                     // Android requires handling this explicitly. Otherwise a renderer death
                     // terminates the entire application and Samsung recommends clearing cache.
                     val activity = context as? Activity
+                    // Revoke an old renderer's permission request before removing it.
+                    if (mediaDocument.update(null, newDocument = true)) onPermissionDocumentChanged()
                     // Remove the dead renderer from the hierarchy as Android requires.
                     runCatching { (view?.parent as? ViewGroup)?.removeView(view) }
                     runCatching { view?.destroy() }
@@ -373,11 +381,18 @@ fun LeskovWebView(
                 override fun onPermissionRequest(request: PermissionRequest?) {
                     if (request == null) return
                     val origin = request.origin
-                    if (!isInternalUri(origin) || !isInternalUri(Uri.parse(this@apply.url.orEmpty()))) {
-                        request.deny()
+                    val originalPageUrl = this@apply.url
+                    if (!isInternalUri(origin) || !isInternalUri(Uri.parse(originalPageUrl.orEmpty()))) {
+                        runCatching { request.deny() }
                         return
                     }
-                    onPermissionRequested(request)
+                    val originalGeneration = mediaDocument.generation
+                    onPermissionRequested(request) {
+                        val currentPageUrl = this@apply.url
+                        mediaDocument.isCurrent(originalGeneration, originalPageUrl, currentPageUrl) &&
+                            request.origin == origin && isInternalUri(request.origin) &&
+                            isInternalUri(Uri.parse(currentPageUrl.orEmpty()))
+                    }
                 }
 
                 override fun onPermissionRequestCanceled(request: PermissionRequest?) {
@@ -408,6 +423,7 @@ fun LeskovWebView(
         }
 
         onDispose {
+            if (mediaDocument.update(null, newDocument = true)) onPermissionDocumentChanged()
             fullscreenVideoHost?.hide()
             LeskovMediaService.onMediaActionRequested = null
             CookieManager.getInstance().flush()
