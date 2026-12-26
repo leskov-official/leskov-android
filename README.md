@@ -71,7 +71,7 @@ Requires Android 8.0 or later. Download the [signed APK](https://github.com/lesk
 - Camera and microphone permission results are bound to their original trusted WebView document and request. Competing or canceled requests cannot receive another request's result.
 - Source regression tests cover account-generation and permission-request handling. Those tests are not physical-device acceptance or proof of the current production server integration.
 
-Detailed release review and device acceptance: [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md). See the [device acceptance checklist](docs/RELEASE_CHECKLIST_RU.md) for all test scenarios.
+Detailed release review and device acceptance: [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md). Device acceptance checklist: [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md).
 
 ## Release verification
 
@@ -155,7 +155,7 @@ python3 tools/test_final_ui.py
 gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
-Debug builds can run without Firebase configuration; push delivery will be unavailable. Full FCM requires a real `app/google-services.json` registered for this package and the existing server integration. See [backend contract](docs/BACKEND_FCM_CONTRACT.md). Do not commit credentials.
+Debug builds can run without Firebase configuration; push delivery will be unavailable. Full FCM requires a real `app/google-services.json` registered for this package and the existing server integration. Backend FCM contract: [Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md). Do not commit credentials.
 
 ## Maintainer release workflow
 
@@ -183,7 +183,7 @@ apksigner verify --verbose --print-certs LESKOV-3.5.0.apk
 
 Every new candidate must have its own checksum, signing verification, OSV and security test evidence; do not reuse verification results from any earlier APK.
 
-Do not distribute until [the release acceptance checklist](docs/RELEASE_CHECKLIST_RU.md) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
+Do not distribute until the release acceptance checklist ([Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md)) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
 
 ### Release gates
 
@@ -208,7 +208,7 @@ The Android client uses HTTPS and first-party web messaging. Camera and micropho
 
 The backend and third-party dependencies are also part of the security review. On release builds, the OSV check sends only public Maven coordinates and versions; it stops signing on known matches or an incomplete check. The separate audit artifact records its result. It does not cover every library, build plugin, native binary or website script.
 
-For a Firebase HTTP 400, follow [the backend and Firebase diagnostics guidance](docs/BACKEND_FCM_CONTRACT.md) rather than changing the package or signing key. VirusTotal reports must match the exact SHA-256 of the APK being distributed. A signature proves integrity and signing identity, not that the software is malware-free.
+For a Firebase HTTP 400, follow the backend and Firebase diagnostics guidance ([Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md)) rather than changing the package or signing key. VirusTotal reports must match the exact SHA-256 of the APK being distributed. A signature proves integrity and signing identity, not that the software is malware-free.
 
 ### Report an issue privately
 
@@ -220,13 +220,12 @@ Email [info@lesv.online](mailto:info@lesv.online) without including account cred
 
 ### Current release
 
-- [3.5.0 release review and device acceptance — Russian](docs/ANDROID_3_5_0_RU.md)
-- [3.5.0 release review and device acceptance — Estonian](docs/ANDROID_3_5_0_ET.md)
+- **3.5.0 release review and device acceptance:** [Russian](docs/ANDROID_3_5_0_RU.md) · [Estonian](docs/ANDROID_3_5_0_ET.md)
 
 ### Maintainer references
 
-- [Release acceptance test plan (Russian)](docs/RELEASE_CHECKLIST_RU.md)
-- [Backend FCM contract](docs/BACKEND_FCM_CONTRACT.md)
+- **Release acceptance test plan:** [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md)
+- **Backend FCM contract:** [Russian](docs/BACKEND_FCM_CONTRACT.md) · [Estonian](docs/BACKEND_FCM_CONTRACT_ET.md)
 
 [Release archive](docs/RELEASE_ARCHIVE.md): earlier versions, historical checks and retained records.
 

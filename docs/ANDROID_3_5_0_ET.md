@@ -1,6 +1,6 @@
 # LESKOV Android 3.5.0 — väljalaske kontroll ja vastuvõtutestid
 
-**26. detsember 2026** · [GitHubi väljalase v3.5.0](https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0) · [Ülevaade inglise keeles](../README.md) · [Dokument vene keeles](ANDROID_3_5_0_RU.md) · [Täielik testiplaan (vene keeles)](RELEASE_CHECKLIST_RU.md)
+**26. detsember 2026** · [GitHubi väljalase v3.5.0](https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0) · [Ülevaade inglise keeles](../README.md) · [Dokument vene keeles](ANDROID_3_5_0_RU.md) · [Täielik testiplaan](RELEASE_CHECKLIST_ET.md)
 
 > [!IMPORTANT]
 > Allkirjastatud faili kontroll, sõltuvuste analüüs ja liivakastide tulemused kehtivad ainult allpool nimetatud APK kohta. Need ei kinnita iseenesest tõuketeavituste tegelikku kohaletoimetamist, kõnede toimimist füüsilistel seadmetel ega praegust serveri juurutuse seisu. Omaniku eraldi telefonitesti tulemus on esitatud allpool.
@@ -75,7 +75,7 @@ Alltoodud kontrollide kohta tuleb eraldi fikseerida tegelik tulemus, kuupäev, s
 - [ ] Kontrollida eraldi helikõnet ja kõnede täielikku testimaatriksit kahe testkonto vahel: loa andmine, keeldumine, tühistamine, uus katse, teisele lehele liikumine süsteemse loapäringu ajal, Activity vahetus ja kõne lõpetamine.
 - [ ] Võrrelda GitHub Releasesis ja ametlikul paigalduslehel oleva lõpliku APK SHA-256 kontrollsummat pärast faili veebisaidile üleslaadimist.
 
-Vaata [praegust FCM-i liideselepingut (vene keeles)](BACKEND_FCM_CONTRACT.md), [Firebase Installationsi HTTP 400 vea tõrkeotsingut (vene keeles)](ANDROID_3_4_4_RU.md#firebase-installations--http-400) ning [üldist vastuvõtutestide plaani (vene keeles)](RELEASE_CHECKLIST_RU.md). Varasemate väljalasete ajaloolised tulemused on säilitatud eraldi.
+Vaata [praegust FCM-i liideselepingut](BACKEND_FCM_CONTRACT_ET.md), [Firebase Installationsi HTTP 400 vea tõrkeotsingut (vene keeles)](ANDROID_3_4_4_RU.md#firebase-installations--http-400) ning [üldist vastuvõtutestide plaani](RELEASE_CHECKLIST_ET.md). Varasemate väljalasete ajaloolised tulemused on säilitatud eraldi.
 
 ---
 
