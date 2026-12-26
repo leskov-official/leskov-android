@@ -2,13 +2,18 @@ package com.example
 
 import android.app.Application
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.example.model.AppLanguage
 import com.example.model.LESKOV_NAV_TABS
 import com.example.model.LeskovConstants
 import com.example.model.LeskovStrings
 import com.example.push.FcmTokenManager
+import com.example.ui.components.sendSupportEmail
 import com.example.viewmodel.LeskovViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -173,7 +178,7 @@ class ExampleRobolectricTest {
     assertEquals("Управление вашим профилем", LeskovStrings.sheetSettingsSubtitle(AppLanguage.RU))
     assertEquals("Правила использования сервиса", LeskovStrings.sheetTermsSubtitle(AppLanguage.RU))
     assertEquals("Как мы защищаем данные", LeskovStrings.sheetPrivacySubtitle(AppLanguage.RU))
-    assertTrue(LeskovStrings.sheetSupportSubtitle(AppLanguage.RU).contains("info@lesv.info"))
+    assertEquals("info@lesv.online (нажмите для отправки или копирования)", LeskovStrings.sheetSupportSubtitle(AppLanguage.RU))
     assertEquals("Выйти с аккаунта", LeskovStrings.sheetSignOut(AppLanguage.RU))
     assertEquals("Войти в аккаунт", LeskovStrings.sheetSignIn(AppLanguage.RU))
 
@@ -181,6 +186,7 @@ class ExampleRobolectricTest {
     assertEquals("Oma profiili haldamine", LeskovStrings.sheetSettingsSubtitle(AppLanguage.ET))
     assertEquals("Teenuse kasutamise reeglid", LeskovStrings.sheetTermsSubtitle(AppLanguage.ET))
     assertEquals("Kuidas me andmeid kaitseme", LeskovStrings.sheetPrivacySubtitle(AppLanguage.ET))
+    assertEquals("info@lesv.online (klõpsake kirjutamiseks või kopeerimiseks)", LeskovStrings.sheetSupportSubtitle(AppLanguage.ET))
     assertEquals("Logi välja", LeskovStrings.sheetSignOut(AppLanguage.ET))
     assertEquals("Logi sisse", LeskovStrings.sheetSignIn(AppLanguage.ET))
 
@@ -188,6 +194,7 @@ class ExampleRobolectricTest {
     assertEquals("Manage your profile", LeskovStrings.sheetSettingsSubtitle(AppLanguage.EN))
     assertEquals("Service terms and rules", LeskovStrings.sheetTermsSubtitle(AppLanguage.EN))
     assertEquals("How we protect your data", LeskovStrings.sheetPrivacySubtitle(AppLanguage.EN))
+    assertEquals("info@lesv.online (tap to email or copy)", LeskovStrings.sheetSupportSubtitle(AppLanguage.EN))
     assertEquals("Sign out", LeskovStrings.sheetSignOut(AppLanguage.EN))
     assertEquals("Sign in", LeskovStrings.sheetSignIn(AppLanguage.EN))
   }
@@ -270,7 +277,75 @@ class ExampleRobolectricTest {
 
   @Test
   fun `support email verification`() {
-    assertEquals("info@lesv.info", LeskovConstants.SUPPORT_EMAIL)
+    assertEquals("info@lesv.online", LeskovConstants.SUPPORT_EMAIL)
+  }
+
+  @Test
+  fun `support action opens correct email composer in all languages`() {
+    val expectedSubjects = mapOf(
+      AppLanguage.RU to "Запрос в поддержку LESKOV Android",
+      AppLanguage.ET to "LESKOV Androidi tugipäring",
+      AppLanguage.EN to "LESKOV Android support request"
+    )
+    for ((language, expectedSubject) in expectedSubjects) {
+      var launched: Intent? = null
+      val context = object : ContextWrapper(app) {
+        override fun startActivity(intent: Intent) {
+          launched = intent
+        }
+      }
+      val feedback = mutableListOf<String>()
+      sendSupportEmail(context, language) { feedback.add(it) }
+      val intent = requireNotNull(launched)
+      assertEquals(Intent.ACTION_SENDTO, intent.action)
+      assertEquals("mailto:info@lesv.online", intent.dataString)
+      assertEquals(expectedSubject, intent.getStringExtra(Intent.EXTRA_SUBJECT))
+      assertTrue((intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+      assertTrue(feedback.isEmpty())
+    }
+  }
+
+  @Test
+  fun `support action copies correct email when no mail app is installed`() {
+    val expectedMessages = mapOf(
+      AppLanguage.RU to "Адрес скопирован в буфер обмена: info@lesv.online",
+      AppLanguage.ET to "E-posti aadress kopeeritud lõikelauale: info@lesv.online",
+      AppLanguage.EN to "Email address copied to clipboard: info@lesv.online"
+    )
+    val clipboard = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    for ((language, expectedMessage) in expectedMessages) {
+      clipboard.clearPrimaryClip()
+      val context = object : ContextWrapper(app) {
+        override fun startActivity(intent: Intent) {
+          throw ActivityNotFoundException("No mail app")
+        }
+      }
+      val feedback = mutableListOf<String>()
+      sendSupportEmail(context, language) { feedback.add(it) }
+      assertEquals("info@lesv.online", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+      assertEquals(listOf(expectedMessage), feedback)
+    }
+  }
+
+  @Test
+  fun `support action reports clipboard unavailable without claiming success`() {
+    val context = object : ContextWrapper(app) {
+      override fun startActivity(intent: Intent) {
+        throw ActivityNotFoundException("No mail app")
+      }
+      override fun getSystemService(name: String): Any? =
+        if (name == Context.CLIPBOARD_SERVICE) null else super.getSystemService(name)
+    }
+    val expectedMessages = mapOf(
+      AppLanguage.RU to "Не удалось скопировать адрес: info@lesv.online",
+      AppLanguage.ET to "E-posti aadressi ei õnnestunud kopeerida: info@lesv.online",
+      AppLanguage.EN to "Could not copy the email address: info@lesv.online"
+    )
+    for ((language, expectedMessage) in expectedMessages) {
+      val feedback = mutableListOf<String>()
+      sendSupportEmail(context, language) { feedback.add(it) }
+      assertEquals(listOf(expectedMessage), feedback)
+    }
   }
 
   @Test
