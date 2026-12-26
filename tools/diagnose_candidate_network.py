@@ -7,11 +7,12 @@ No account, permission grant, request injection, custom DNS, proxy or APK change
 """
 import argparse
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import ipaddress
 import os
 from pathlib import Path
 import re
+import signal
 import socket
 import struct
 import subprocess
@@ -19,6 +20,7 @@ import tempfile
 import threading
 import time
 import unittest
+import xml.etree.ElementTree as ET
 
 PACKAGE = 'com.aistudio.leskov.musix'
 APK_SHA256 = 'e75c32718707e6a9e2fc23d17c24a02efbfc27aa470e1660528067eec684a029'
@@ -33,6 +35,11 @@ for f in tcp tcp6 udp udp6 raw raw6; do
 done
 echo "@addresses"
 ip -o addr show 2>/dev/null
+echo "@netdev"
+cat /proc/net/dev 2>/dev/null
+echo "@routes"
+ip route show table all 2>/dev/null
+ip -6 route show table all 2>/dev/null
 echo "@processes"
 ps -A -o UID,PID,NAME 2>/dev/null
 '''
@@ -48,6 +55,7 @@ class SocketRecord:
     remote_ip: str
     remote_port: int
     uid: int
+    state: str = 'unknown'
 
 @dataclass(frozen=True)
 class Packet:
@@ -83,6 +91,8 @@ def parse_snapshot(text):
     addresses = set()
     sockets = []
     package_processes = set()
+    interfaces = {}
+    default_route = False
     for line in text.splitlines():
         if line.startswith('@'):
             if line == '@unavailable':
@@ -103,7 +113,7 @@ def parse_snapshot(text):
                 uid = int(fields[7])
                 # Unconnected UDP/listening sockets do not establish attribution.
                 if rp and not ipaddress.ip_address(remote).is_unspecified:
-                    sockets.append(SocketRecord(TABLES[section], local, lp, remote, rp, uid))
+                    sockets.append(SocketRecord(TABLES[section], local, lp, remote, rp, uid, fields[3]))
             except (ValueError, OSError):
                 continue
         elif section == 'addresses':
@@ -112,11 +122,21 @@ def parse_snapshot(text):
                     addresses.add(normalized(match.group(1)))
                 except ValueError:
                     pass
+        elif section == 'netdev' and ':' in line:
+            name, values = line.split(':', 1)
+            fields = values.split()
+            if name.strip() != 'lo' and len(fields) >= 16:
+                try:
+                    interfaces[name.strip()] = (int(fields[1]), int(fields[9]))
+                except ValueError:
+                    pass
+        elif section == 'routes' and re.match(r'^default\s+.*\bdev\s+', line):
+            default_route = True
         elif section == 'processes':
             parts = line.split()
             if len(parts) == 3 and (parts[2] == PACKAGE or parts[2].startswith(PACKAGE + ':')):
                 package_processes.add(parts[2])
-    return sockets, addresses, observed, package_processes
+    return sockets, addresses, observed, package_processes, interfaces, default_route
 
 # tshark uses selected non-payload fields only. 'occurrence=f' uses the first
 # header (encapsulated inner packets and IPv6 extension chains are not inferred).
@@ -147,6 +167,11 @@ def parse_packet(line):
     except (ValueError, TypeError):
         return None
 
+def isolated_uid(uid):
+    # Android per-user isolated/app-zygote ranges; membership alone does not
+    # establish which app owns the process.
+    return 90000 <= uid % 100000 <= 99999
+
 def matching_uid(packet, observations, app_uid):
     if packet.source_port is None or packet.destination_port is None:
         return 'unattributed'
@@ -161,12 +186,15 @@ def matching_uid(packet, observations, app_uid):
     if owners == {app_uid}:
         return 'app-uid-correlated'
     if owners and app_uid not in owners:
+        if all(isolated_uid(uid) for uid in owners):
+            return 'isolated-uid-correlated-unassigned'
         return 'other-uid-correlated'
     return 'unattributed'
 
-def capture_summary(lines, stages, addresses, observations, app_uid):
+def capture_summary(lines, stages, addresses, observations, app_uid, time_offset=0):
     summaries = defaultdict(lambda: {
         'packets': Counter(), 'ports': defaultdict(set),
+        'capture_counts': Counter(), 'app_public_packets': 0,
         'destinations': set(), 'syn_tuples': set(),
         'target': Counter(), 'ownership': Counter(), 'own_flows': set(),
         'own_destination_ports': defaultdict(set),
@@ -174,13 +202,29 @@ def capture_summary(lines, stages, addresses, observations, app_uid):
         'own_protocols_by_destination': defaultdict(set), 'own_tcp_syn_ports_by_destination': defaultdict(set),
     })
     for line in lines:
-        packet = parse_packet(line)
-        if packet is None or packet.source not in addresses:
+        try:
+            stamp = float(line.split('\t', 1)[0]) + time_offset
+        except (ValueError, TypeError):
             continue
-        stage = next((name for name, begin, end in stages if begin <= packet.timestamp < end), None)
+        stage = next((name for name, begin, end in stages if begin <= stamp < end), None)
         if stage is None:
             continue
         result = summaries[stage]
+        result['capture_counts']['frames'] += 1
+        packet = parse_packet(line)
+        if packet is None:
+            result['capture_counts']['non-IP-or-undecoded'] += 1
+            continue
+        packet = replace(packet, timestamp=packet.timestamp + time_offset)
+        result['capture_counts']['decoded-IP'] += 1
+        if ipaddress.ip_address(packet.source).is_loopback or ipaddress.ip_address(packet.destination).is_loopback:
+            result['capture_counts']['loopback-excluded'] += 1
+            continue
+        if packet.source not in addresses:
+            key = 'guest-destination-only' if packet.destination in addresses else 'neither-address-matched'
+            result['capture_counts'][key] += 1
+            continue
+        result['capture_counts']['guest-source-matched'] += 1
         result['packets'][packet.protocol] += 1
         result['destinations'].add(packet.destination)
         result['protocols_by_destination'][packet.destination].add(packet.protocol)
@@ -192,6 +236,9 @@ def capture_summary(lines, stages, addresses, observations, app_uid):
         ownership = matching_uid(packet, observations, app_uid)
         result['ownership'][ownership] += 1
         if ownership == 'app-uid-correlated':
+            target_ip = ipaddress.ip_address(packet.destination)
+            if packet.protocol in (6,17) and target_ip.is_global and not target_ip.is_multicast:
+                result['app_public_packets'] += 1
             result['own_flows'].add((packet.protocol, packet.source_port, packet.destination, packet.destination_port))
             result['own_protocols_by_destination'][packet.destination].add(packet.protocol)
             if packet.syn:
@@ -215,6 +262,8 @@ def print_summary(summaries, stages):
         print(f'{name}: seconds={end-begin:.0f}; outbound IP packets={count}; '
               f'distinct destinations={len(result["destinations"])}; '
               f'distinct TCP SYN tuples={len(result["syn_tuples"])}')
+        print('  Capture accounting: ' + ', '.join(f'{k}={result["capture_counts"][k]}' for k in
+              ('frames', 'decoded-IP', 'guest-source-matched', 'guest-destination-only', 'neither-address-matched', 'loopback-excluded', 'non-IP-or-undecoded')))
         if not count:
             print('  no outbound IP packets observed in this stage')
         print('  protocol counts (IP numbers): ' + ', '.join(
@@ -223,7 +272,8 @@ def print_summary(summaries, stages):
             print(f'  protocol {proto}: distinct destination ports={len(ports)} [{bounded_ports(ports)}]')
         print('  packet/socket correlation: ' + ', '.join(
             f'{key}={value}' for key, value in sorted(result['ownership'].items())))
-        print(f'  distinct app-UID-correlated transport tuples={len(result["own_flows"])}')
+        print(f'  distinct app-UID-correlated transport tuples={len(result["own_flows"])}; '
+              f'public unicast TCP/UDP packets={result["app_public_packets"]}')
         for prefix, label in [('', 'guest'), ('own_', 'app-UID-correlated')]:
             protocol_max = max(map(len, result[prefix+'protocols_by_destination'].values()), default=0)
             syn_port_max = max(map(len, result[prefix+'tcp_syn_ports_by_destination'].values()), default=0)
@@ -269,6 +319,173 @@ def wait_boot(emulator):
         time.sleep(3)
     raise DiagnosticError('Android boot did not complete')
 
+
+def passive_status():
+    # Only existing Android state is read; no ping, DNS lookup, curl or route change.
+    raw = adb('shell', 'dumpsys', 'connectivity', timeout=12, check=False)
+    match = re.search(r'Active default network:\s*(\d+)', raw, re.I)
+    if not match:
+        connection = 'no-default-network-reported' if raw else 'unavailable'
+    else:
+        network = match.group(1)
+        records = [line for line in raw.splitlines() if
+                   re.search(r'network\{'+network+r'\}', line, re.I) and 'Capabilities' in line]
+        if records:
+            connection = 'default-validated' if any(re.search(r'\bVALIDATED\b', line) for line in records) else 'default-not-validated'
+        else:
+            connection = 'default-present-validation-unknown'
+    return connection
+
+def passive_screen():
+    # Accessibility tree only, no tap/permission/dialog action. The XML stays
+    # inside the disposable guest and process memory; publish classifications only.
+    path = '/data/local/tmp/leskov-diagnostic-window.xml'
+    try:
+        dumped = adb('shell', 'uiautomator', 'dump', path, timeout=18, check=False)
+        if not dumped:
+            return 'accessibility-unavailable'
+        raw = adb('exec-out', 'cat', path, timeout=8, check=False)
+        root = ET.fromstring(raw)
+        nodes = list(root.iter('node'))
+        values = [node.get('text', '').strip().casefold() for node in nodes]
+        values += [node.get('content-desc', '').strip().casefold() for node in nodes]
+        if any(node.get('package', '').startswith('com.android.permissioncontroller') for node in nodes):
+            return 'permission-dialog-visible-not-granted'
+        if any(v in {'нет соединения', 'ühendus puudub', 'no connection',
+                     'соединение не защищено', 'ühendus pole turvaline', 'connection is not secure'}
+               or v.startswith('net::err_') for v in values):
+            return 'offline-or-connection-error-visible'
+        webviews = [node for node in nodes if node.get('class') == 'android.webkit.WebView']
+        if webviews:
+            if any(child.get('text', '').strip() or child.get('content-desc', '').strip()
+                   for node in webviews for child in node.iter('node') if child is not node):
+                return 'webview-visible-with-accessibility-content'
+            return 'webview-visible-content-unconfirmed'
+        if any(node.get('package') == PACKAGE for node in nodes):
+            return 'app-ui-visible-no-webview-confirmed'
+        return 'app-window-not-confirmed'
+    except (ValueError, ET.ParseError):
+        return 'accessibility-unavailable'
+    finally:
+        adb('shell', 'rm', '-f', path, timeout=5, check=False)
+
+def host_emulator_sockets():
+    # Read only socket metadata. Do not capture unrelated runner traffic.
+    raw = command(['ss', '-H', '-t', '-u', '-n', '-a', '-p'], timeout=5, check=False)
+    count = 0
+    protocols = Counter()
+    for line in raw.splitlines():
+        # Disposable runner has a single emulator; ss reports owner process names.
+        if not re.search(r'users:\(\("(?:qemu-system[^"]*|emulator[^"]*)"', line):
+            continue
+        fields = line.split()
+        if len(fields) < 6:
+            continue
+        peer = fields[5]
+        if peer.endswith(':*') or peer.endswith(':0'):
+            continue
+        count += 1
+        protocols[fields[0]] += 1
+    return count, protocols
+
+def start_guest_capture(path):
+    available = adb('shell', 'command', '-v', 'tcpdump', timeout=5, check=False).strip()
+    if not re.fullmatch(r'/(?:system|vendor|product|system_ext)/(?:bin|xbin)/tcpdump', available):
+        return None, None, 'stock-tcpdump-unavailable'
+    if adb('shell', 'pidof', 'tcpdump', timeout=5, check=False).strip():
+        return None, None, 'stock-tcpdump-already-running'
+    # Capture all guest interfaces directly, with truncated snap length; raw
+    # binary stream is never decoded into public log output or uploaded.
+    with open(path, 'wb') as out:
+        proc = subprocess.Popen(ADB + ['exec-out', available, '-i', 'any', '-s', '128', '-U', '-w', '-'],
+                                stdout=out, stderr=subprocess.DEVNULL)
+    time.sleep(2)
+    pids = adb('shell', 'pidof', 'tcpdump', timeout=5, check=False).strip()
+    if proc.poll() is not None or not re.fullmatch(r'\d+', pids):
+        if proc.poll() is None:
+            proc.terminate()
+            proc.wait(timeout=5)
+        return None, None, 'stock-tcpdump-start-failed'
+    return proc, pids, 'stock-tcpdump-started'
+
+def stop_guest_capture(proc, pid):
+    if proc is None:
+        return
+    # Stop only the capture process started on this fresh guest.
+    if proc.poll() is None:
+        current = adb('shell', 'pidof', 'tcpdump', timeout=5, check=False).split()
+        if pid in current:
+            adb('shell', 'kill', '-INT', pid, timeout=5, check=False)
+        try:
+            proc.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+def socket_stage_summary(stages, snapshots, app_uid):
+    for name, begin, end in stages:
+        selected = [(stamp, sample, host) for stamp, sample, host in snapshots if begin <= stamp < end]
+        app = set()
+        isolated = set()
+        other = set()
+        app_states = Counter()
+        route_samples = 0
+        host_max = 0
+        host_protocols = Counter()
+        first_interfaces = {}
+        last_interfaces = {}
+        for _, (records, _, _, _, interfaces, route), (host_count, protocols) in selected:
+            route_samples += bool(route)
+            host_max = max(host_max, host_count)
+            for proto, count in protocols.items():
+                host_protocols[proto] = max(host_protocols[proto], count)
+            for iface, counters in interfaces.items():
+                first_interfaces.setdefault(iface, counters)
+                last_interfaces[iface] = counters
+            for record in records:
+                key = (record.protocol, record.local_ip, record.local_port,
+                       record.remote_ip, record.remote_port)
+                if record.uid == app_uid:
+                    app.add(key)
+                    app_states[record.state] += 1
+                elif isolated_uid(record.uid):
+                    isolated.add((record.uid, key))
+                else:
+                    other.add((record.uid, key))
+        delta_rx = sum(max(0, last_interfaces[k][0]-v[0]) for k,v in first_interfaces.items())
+        delta_tx = sum(max(0, last_interfaces[k][1]-v[1]) for k,v in first_interfaces.items())
+        print(f'{name}: independent socket/interface evidence: samples={len(selected)}; '
+              f'default-route samples={route_samples}; non-loopback interfaces={len(first_interfaces)}; '
+              f'RX packet delta={delta_rx}; TX packet delta={delta_tx}; '
+              f'app-UID connected tuples={len(app)}; isolated-UID unassigned tuples={len(isolated)}; '
+              f'other-UID connected tuples={len(other)}; '
+              f'host emulator connected-socket peak={host_max}.')
+        print('  app socket state sample counts: ' + ', '.join(
+            f'{key}={value}' for key,value in sorted(app_states.items()) if re.fullmatch(r'[0-9A-Fa-f]{2}',key)))
+        print('  host emulator protocol socket peaks: ' + ', '.join(
+            f'{key}={value}' for key,value in sorted(host_protocols.items()) if key in {'tcp','udp'}))
+
+def decode_capture(path, label, stages, addresses, observations, app_uid, time_offset=0):
+    if not Path(path).is_file() or Path(path).stat().st_size <= 24:
+        print(f'{label}: capture unavailable or empty')
+        return None
+    tshark = ['tshark', '-n', '-r', path, '-T', 'fields', '-E', 'occurrence=f']
+    for field in FIELDS:
+        tshark += ['-e', field]
+    with subprocess.Popen(tshark, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          text=True, errors='replace') as capture:
+        summaries = capture_summary(capture.stdout, stages, addresses, observations, app_uid, time_offset)
+        if capture.wait() != 0:
+            print(f'{label}: packet capture decoding failed')
+            return None
+    print(f'{label}: sanitized capture summary (not combined with other captures).')
+    print_summary(summaries, stages)
+    return summaries
+
 def run_diagnostic(apk):
     import hashlib
     if hashlib.sha256(Path(apk).read_bytes()).hexdigest() != APK_SHA256:
@@ -279,9 +496,13 @@ def run_diagnostic(apk):
     app_uid = None
     foreground = False
     process_observed = False
+    guest_capture, guest_capture_pid = None, None
+    screens = []
+    guest_clock_offset = 0
     with tempfile.TemporaryDirectory(prefix='leskov-network-') as scratch:
         os.chmod(scratch, 0o700)
-        pcap = str(Path(scratch) / 'guest.pcap')
+        pcap = str(Path(scratch) / 'emulator-nic.pcap')
+        direct_pcap = str(Path(scratch) / 'guest-all-interfaces.pcap')
         log = Path(scratch) / 'emulator.log'
         sdk = os.environ.get('ANDROID_HOME') or os.environ.get('ANDROID_SDK_ROOT')
         if not sdk:
@@ -299,7 +520,7 @@ def run_diagnostic(apk):
                 raw = adb('shell', SNAPSHOT, timeout=8, check=False)
                 after = time.time()
                 if raw:
-                    snapshots.append(((before+after)/2, parse_snapshot(raw)))
+                    snapshots.append(((before+after)/2, parse_snapshot(raw), host_emulator_sockets()))
                 stop.wait(0.7)
         thread = threading.Thread(target=sample, daemon=True)
         started = False
@@ -312,6 +533,17 @@ def run_diagnostic(apk):
             # Unlock the empty emulator; do not grant any app permission or sign in.
             adb('shell', 'input', 'keyevent', '82')
             time.sleep(15)
+            clock_before = time.time()
+            guest_epoch = adb('shell', 'date', '+%s', timeout=5, check=False).strip()
+            clock_after = time.time()
+            if re.fullmatch(r'\d{10}', guest_epoch):
+                guest_clock_offset = (clock_before + clock_after)/2 - int(guest_epoch)
+                print(f'Guest capture clock correction (seconds, approximate): {guest_clock_offset:.1f}.', flush=True)
+            else:
+                print('Guest clock offset unavailable; exact capture timing may be incomplete.', flush=True)
+            guest_capture, guest_capture_pid, capture_status = start_guest_capture(direct_pcap)
+            print(f'Guest native all-interface capture: {capture_status}.', flush=True)
+            print(f'Pre-install passive Android connectivity: {passive_status()}.', flush=True)
             thread.start()
             started = True
             start = time.time()
@@ -346,7 +578,11 @@ def run_diagnostic(apk):
             foreground = any(PACKAGE in line and ('ResumedActivity' in line or 'topResumedActivity' in line)
                              for line in activity_state.splitlines())
             process_observed = bool(adb('shell', 'pidof', PACKAGE, timeout=5, check=False).strip())
-            time.sleep(70)
+            screens.append(passive_screen())
+            print(f'Launch passive screen: {screens[-1]}; connectivity: {passive_status()}.', flush=True)
+            time.sleep(55)
+            screens.append(passive_screen())
+            print(f'Late passive screen: {screens[-1]}; connectivity: {passive_status()}.', flush=True)
             end = time.time()
             stages.append(('normal anonymous launcher / idle', start, end))
             print('Normal launcher invoked; no login, grants, or synthetic network requests.', flush=True)
@@ -359,6 +595,7 @@ def run_diagnostic(apk):
             stop.set()
             if started:
                 thread.join(timeout=12)
+            stop_guest_capture(guest_capture, guest_capture_pid)
             adb('emu', 'kill', timeout=10, check=False)
             try:
                 emulator.wait(timeout=20)
@@ -369,13 +606,11 @@ def run_diagnostic(apk):
                 except subprocess.TimeoutExpired:
                     emulator.kill()
                     emulator.wait()
-        if not Path(pcap).is_file() or Path(pcap).stat().st_size <= 24:
-            raise DiagnosticError('No guest packet capture generated')
         observations = defaultdict(list)
         addresses = set()
         table_counts = Counter()
         processes_seen = set()
-        for stamp, (records, addrs, tables, processes) in snapshots:
+        for stamp, (records, addrs, tables, processes, _, _), _host in snapshots:
             addresses.update(addrs)
             table_counts.update(tables)
             processes_seen.update(processes)
@@ -390,26 +625,26 @@ def run_diagnostic(apk):
             raise DiagnosticError('No guest IP addresses observed; cannot isolate guest outbound packets')
         if any(not table_counts[k] for k in TABLES):
             raise DiagnosticError('One or more guest TCP/UDP socket tables were unreadable')
-        tshark = ['tshark', '-n', '-r', pcap, '-T', 'fields', '-E', 'occurrence=f']
-        for field in FIELDS:
-            tshark += ['-e', field]
-        with subprocess.Popen(tshark, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                              text=True, errors='replace') as capture:
-            summaries = capture_summary(capture.stdout, stages, addresses, observations, app_uid)
-            if capture.wait() != 0:
-                raise DiagnosticError('Packet capture decoding failed')
-        print_summary(summaries, stages)
+        socket_stage_summary(stages, snapshots, app_uid)
+        direct_summary = decode_capture(direct_pcap, 'Guest native all-interface capture', stages, addresses, observations, app_uid, guest_clock_offset)
+        emulator_summary = decode_capture(pcap, 'Emulator virtual NIC capture', stages, addresses, observations, app_uid)
+        usable = [x for x in (direct_summary, emulator_summary) if x is not None]
+        if not usable:
+            raise DiagnosticError('No decodable guest packet capture; observation incomplete')
         print('Scope: observed IP packets only; no payloads, private URLs, DNS names or raw captures published.')
         print('Correlation uses exact socket tuple and timing, not definitive process identity; short-lived, '
-              'unconnected UDP, shared/system or isolated WebView sockets may remain unattributed.')
+              'unconnected UDP, shared/system or isolated WebView sockets may remain unattributed. '
+            'Isolated UIDs are reported separately but not assigned to LESKOV without evidence.')
         print('These observations are not an antivirus verdict, an IDS reproduction, or a full security audit. '
               'No observed pattern can overturn the original sandbox finding on its own.')
         if not process_observed or not foreground:
             raise DiagnosticError('Guest launcher visibility/process was not confirmed; observation incomplete')
-        if not sum(sum(s['packets'].values()) for s in summaries.values()):
+        if not any(sum(sum(v['packets'].values()) for v in rows.values()) for rows in usable):
             raise DiagnosticError('No outbound IP packets decoded in measured stages; observation incomplete')
-        if not summaries['normal anonymous launcher / idle']['ownership']['app-uid-correlated']:
-            raise DiagnosticError('No app-UID-correlated outbound packets; process attribution incomplete')
+        if not any(rows['normal anonymous launcher / idle']['app_public_packets'] for rows in usable):
+            raise DiagnosticError('No app-UID-correlated public unicast TCP/UDP egress in either capture; network observation incomplete')
+        if screens and all(status == 'offline-or-connection-error-visible' for status in screens):
+            raise DiagnosticError('Only offline/connection-error screen observed; normal web flow not established')
         print('PASS: exact signed candidate installed, launched, and observed with app-UID socket correlation.')
 
 class ParserTests(unittest.TestCase):
@@ -430,12 +665,15 @@ class ParserTests(unittest.TestCase):
 @processes
 u0_a123 42 com.aistudio.leskov.musix
 '''
-        records, addresses, tables, processes = parse_snapshot(raw)
+        records, addresses, tables, processes, interfaces, route = parse_snapshot(raw)
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0].uid, 10123)
         self.assertEqual(addresses, {'10.0.2.15'})
         self.assertEqual(tables, {'tcp', 'udp'})
         self.assertEqual(processes, {PACKAGE})
+        self.assertEqual(interfaces, {})
+        self.assertFalse(route)
+        self.assertEqual(records[0].state, '01')
     def test_packet_and_correlation(self):
         line = '\t'.join(['100.0', '10.0.2.15', '', TARGET, '', '6', '', '43981', '443', '1', '0', '', ''])
         packet = parse_packet(line)
@@ -451,8 +689,27 @@ u0_a123 42 com.aistudio.leskov.musix
         self.assertEqual(stats['app']['ownership']['app-uid-correlated'], 2)
         self.assertEqual(stats['app']['target'][(6, 443, 'app-uid-correlated')], 2)
         self.assertEqual(stats['app']['own_tcp_syn_ports_by_destination'][TARGET], {443})
+        self.assertEqual(stats['app']['app_public_packets'], 2)
+        self.assertEqual(stats['app']['capture_counts']['frames'], 2)
+        self.assertEqual(stats['app']['capture_counts']['guest-source-matched'], 2)
         conflicting = SocketRecord(6, '10.0.2.15', 43981, TARGET, 443, 10124)
         self.assertEqual(matching_uid(packet, {key: [(101., record), (101., conflicting)]}, 10123), 'unattributed')
+    def test_capture_filter_accounting(self):
+        line = '\t'.join(['100','10.0.2.16','',TARGET,'','6','','43981','443','1','0','',''])
+        incoming = '\t'.join(['100',TARGET,'','10.0.2.15','','6','','443','43981','0','1','',''])
+        summary = capture_summary([line, incoming, '100\t'], [('app', 99, 102)], {'10.0.2.15'}, {}, 10123)['app']
+        self.assertEqual(summary['capture_counts']['frames'], 3)
+        self.assertEqual(summary['capture_counts']['neither-address-matched'], 1)
+        self.assertEqual(summary['capture_counts']['guest-destination-only'], 1)
+        self.assertEqual(summary['capture_counts']['non-IP-or-undecoded'], 1)
+        self.assertEqual(summary['capture_counts']['guest-source-matched'], 0)
+    def test_interfaces_and_isolated_uids(self):
+        _, _, _, _, counters, route = parse_snapshot('@netdev\nwlan0: 100 8 0 0 0 0 0 0 200 9 0 0 0 0 0 0\nlo: 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0\n@routes\ndefault via 10.0.2.2 dev wlan0\n')
+        self.assertEqual(counters, {'wlan0': (8, 9)})
+        self.assertTrue(route)
+        record = SocketRecord(6,'10.0.2.15',43981,TARGET,443,99001)
+        packet = Packet(100,'10.0.2.15',TARGET,6,43981,443,True)
+        self.assertEqual(matching_uid(packet,{(6,43981,TARGET,443):[(100,record)]},10123),'isolated-uid-correlated-unassigned')
     def test_unmatched_and_invalid(self):
         self.assertIsNone(parse_packet('malformed'))
         self.assertEqual(capture_summary([], [('baseline', 0, 1)], {'10.0.2.15'}, {}, 10123)['baseline']['packets'], {})
