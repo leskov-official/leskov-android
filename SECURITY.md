@@ -1,6 +1,6 @@
 # Reporting a security issue
 
-Please email [info@lesv.info](mailto:info@lesv.info) privately. Keep sensitive details out of public issues and pull requests.
+Please email [info@lesv.online](mailto:info@lesv.online) privately. Keep sensitive details out of public issues and pull requests.
 
 Include the app version, Android version, affected feature, expected behavior and a minimal way to reproduce the problem using test data. For installation problems, include the download source and APK SHA-256 if available.
 
