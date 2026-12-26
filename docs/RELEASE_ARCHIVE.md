@@ -1,6 +1,6 @@
 # LESKOV Android release archive
 
-Historical records and retained fixes, preserved separately from the active [LESKOV Android 3.5.0 guide](../README.md). Earlier release tags and available release assets remain preserved in [GitHub Releases](https://github.com/leskov-official/leskov-android/releases). Do not use an older binary's checksum or verification report for the current APK.
+Historical records and retained fixes, preserved separately from the active [LESKOV Android 3.5.0 guide](../README.md). Earlier source tags and historical verification records remain preserved. [GitHub Releases](https://github.com/leskov-official/leskov-android/releases) lists the current public release. Do not use an older binary's checksum or verification report for the current APK.
 
 ## Unpublished 3.4.10 candidate
 
@@ -65,7 +65,9 @@ Recorded on 27 November 2026 for the exact candidate from [signed build #7](http
 > [!IMPORTANT]
 > Compare the historical 3.4.9 APK against its own SHA-256: `6733f8ecb668755467b7f2918f32cadff765e351ec8328a45863836ff67483f8`. These results apply to the exact binary, not to subsequent rebuilds. They do not prove the absence of all vulnerabilities or malicious behavior. Certificate verification and device acceptance remain mandatory release gates.
 
-[Archived stable release v3.4.9](https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9) · [3.4.9 APK](https://github.com/leskov-official/leskov-android/releases/download/v3.4.9/LESKOV-3.4.9.apk)
+[Historical source tag v3.4.9](https://github.com/leskov-official/leskov-android/tree/v3.4.9)
+
+The maintainer preserved the original signed APK/AAB, all uploaded release assets, checksums and release metadata in a private archive before removing the public release listing and its uploaded files. The historical signed files are no longer public downloads; the source tag remains available. The retained hash and report above identify the original binary, not an APK built from that tag today.
 
 ## Historical documentation
 
