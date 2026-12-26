@@ -1,5 +1,10 @@
 # LESKOV Android — аудит экспортированного проекта
 
+[English](AUDIT_AND_STATUS_EN.md) · [Русский](AUDIT_AND_STATUS.md) · [Eesti](AUDIT_AND_STATUS_ET.md)
+
+> [!NOTE]
+> Историческая запись аудита. Выводы, исправления и неподтверждённые пункты описывают экспортированный проект и доступную в тот момент среду, а не текущий релиз.
+
 Источник: загруженный архив `leskov.zip` (содержал полный Android/Kotlin-проект и результаты прерванной генерации Google AI Studio). Проверены AndroidManifest, Gradle, ViewModel, MainActivity, MediaService, WebView, Firebase-классы и оригинальный серверный JS/PHP из ранее предоставленного архива сайта.
 
 | Приоритет | Факт | Исправление / статус |

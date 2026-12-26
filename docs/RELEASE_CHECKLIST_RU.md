@@ -1,6 +1,8 @@
 # LESKOV — приёмочный тест-план перед публикацией
 
-[Эстонская версия](RELEASE_CHECKLIST_ET.md) · [Проверка релиза 3.5.0](ANDROID_3_5_0_RU.md) · [Обзор на английском](../README.md)
+[English](RELEASE_CHECKLIST_EN.md) · Русский · [Eesti](RELEASE_CHECKLIST_ET.md)
+
+[Проверка релиза 3.5.0](ANDROID_3_5_0_RU.md) · [Обзор на английском](../README.md)
 
 Для каждого сценария запишите дату, модель устройства, версию Android, лог, PASS/FAIL/BLOCKED. Не ставьте PASS по факту компиляции.
 

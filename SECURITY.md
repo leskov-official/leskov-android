@@ -2,11 +2,11 @@
 
 **Private security reporting** · [Release verification](README.md#release-verification) · [Security and privacy](README.md#security-and-privacy)
 
+**Documentation language:** English · [Russian](docs/SECURITY_RU.md) · [Estonian](docs/SECURITY_ET.md)
+
 ## Reporting a security issue
 
 Please email **[info@lesv.online](mailto:info@lesv.online)** privately.
-
-Русский: ответственное раскрытие уязвимостей по указанному адресу. Eesti: turvaprobleemidest palume teatada privaatselt samal aadressil.
 
 > [!IMPORTANT]
 > Keep sensitive details out of public issues and pull requests. Remove passwords, tokens, private messages, signing material and personal information from screenshots and logs.
@@ -25,7 +25,7 @@ Use test data in your report and redact sensitive material before attaching scre
 ## Release verification and privacy
 
 - [Release verification](README.md#release-verification): records tied to the exact APK, including signing identity, checksum, dependency audit and sandbox observations.
-- [Acceptance checklist](docs/RELEASE_CHECKLIST_RU.md): physical-device and backend checks, not a declaration that all cases have passed.
+- Acceptance checklist: [English](docs/RELEASE_CHECKLIST_EN.md) · [Russian](docs/RELEASE_CHECKLIST_RU.md) · [Estonian](docs/RELEASE_CHECKLIST_ET.md): physical-device and backend checks, not a declaration that all cases have passed.
 - [Security and privacy](README.md#security-and-privacy): application security context and review limitations.
 - [LESKOV privacy policy](https://lesv.online/privacy_policy.php) · [Terms](https://lesv.online/terms.php).
 

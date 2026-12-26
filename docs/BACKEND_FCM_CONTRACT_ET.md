@@ -1,6 +1,8 @@
 # LESKOV Native Push — Androidi kliendi ja serveri liideseleping
 
-**Kliendi versioon: 3.5.0** · [Väljalaske kontroll](ANDROID_3_5_0_ET.md) · [Testiplaan](RELEASE_CHECKLIST_ET.md) · [Venekeelne versioon](BACKEND_FCM_CONTRACT.md)
+[English](BACKEND_FCM_CONTRACT_EN.md) · [Русский](BACKEND_FCM_CONTRACT.md) · Eesti
+
+**Kliendi versioon: 3.5.0** · [Väljalaske kontroll](ANDROID_3_5_0_ET.md) · [Testiplaan](RELEASE_CHECKLIST_ET.md)
 
 See dokument kirjeldab repositooriumi lähtekoodis olevat teostust ja töötava juurutuse nõudeid. 26. detsembril 2026 teatas omanik, et füüsilisel Androidi seadmel versiooniga 3.5.0 registreeriti seade teavituste vastuvõtmiseks ning tegelikud teavitused ja videokõned toimivad. See kinnitab omaniku teate põhjal kasutaja põhistsenaariumi toimimist; juurutatud PHP täpne versioon, serveri täielik audit, taustal kohaletoimetamise testimaatriks ja saajate kontoeraldatus ei ole eraldi kinnitatud.
 
