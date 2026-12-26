@@ -7,12 +7,14 @@ No account, permission grant, request injection, custom DNS, proxy or APK change
 """
 import argparse
 from collections import Counter, defaultdict
+from contextlib import redirect_stdout
 from dataclasses import dataclass, replace
 import ipaddress
 import os
 from pathlib import Path
 import re
 import signal
+import io
 import socket
 import struct
 import subprocess
@@ -20,11 +22,17 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import xml.etree.ElementTree as ET
 
 PACKAGE = 'com.aistudio.leskov.musix'
 APK_SHA256 = 'e75c32718707e6a9e2fc23d17c24a02efbfc27aa470e1660528067eec684a029'
 TARGET = '104.21.33.93'
+GUEST_CAPTURE_DIR = '/data/local/tmp/leskov-network-capture'
+GUEST_CAPTURE_FILE = GUEST_CAPTURE_DIR + '/guest.pcap'
+GUEST_CAPTURE_LOG = GUEST_CAPTURE_DIR + '/tcpdump.log'
+GUEST_CAPTURE_LIMIT = 250000
+GUEST_CAPTURE_MAX_BYTES = 24 + GUEST_CAPTURE_LIMIT * (16 + 128)
 ADB = ['adb', '-s', 'emulator-5554']
 TABLES = {'tcp': 6, 'tcp6': 6, 'udp': 17, 'udp6': 17}
 # Fixed commands only; no targets supplied to the guest shell.
@@ -388,36 +396,124 @@ def host_emulator_sockets():
         protocols[fields[0]] += 1
     return count, protocols
 
-def start_guest_capture(path):
+def capture_log_stats(raw):
+    result = {}
+    for key, pattern in {
+        'captured': r'(\d+)\s+packets?\s+captured\b',
+        'received': r'(\d+)\s+packets?\s+received by filter\b',
+        'dropped': r'(\d+)\s+packets?\s+dropped by kernel\b',
+        'interface_dropped': r'(\d+)\s+packets?\s+dropped by interface\b',
+    }.items():
+        match = re.search(pattern, raw, re.I)
+        if match:
+            result[key] = int(match.group(1))
+    return result
+
+def capture_error_category(raw):
+    # Fixed allowlisted categories; do not emit raw tool stderr, file paths,
+    # package names, frame contents, addresses or error excerpts.
+    low = raw.lower()
+    for category, patterns in [
+        ('truncated-or-cut-short', ('cut short', 'truncat', 'short read', 'incomplete record')),
+        ('unrecognized-capture-format', ('not a capture file', 'not a pcap', 'unknown file format', 'unrecognized')),
+        ('unsupported-linktype', ('encapsulation', 'link-layer', 'linktype', 'datalink')),
+        ('invalid-field-or-decoder-option', ('invalid field', "not valid field", 'unknown option')),
+        ('permission-error', ('permission denied', 'operation not permitted')),
+        ('read-write-error', ('read error', 'write error', 'input/output error', 'no space left')),
+        ('malformed-capture', ('malformed', 'corrupt', 'invalid record', 'bad file')),
+    ]:
+        if any(pattern in low for pattern in patterns):
+            return category
+    return 'unspecified-error' if raw.strip() else 'no-error-text'
+
+def inspect_capture_stream(stream, size):
+    """Validate classic pcap record boundaries without inspecting payload bytes."""
+    header = stream.read(24)
+    if len(header) < 24:
+        return 'short-header', 0, None
+    magic = header[:4]
+    endian = {
+        b'\xd4\xc3\xb2\xa1': '<', b'\xa1\xb2\xc3\xd4': '>',
+        b'\x4d\x3c\xb2\xa1': '<', b'\xa1\xb2\x3c\x4d': '>',
+    }.get(magic)
+    if not endian:
+        if magic == b'\x0a\x0d\x0d\x0a':
+            # pcapng framing is handled by tshark; do not claim record integrity
+            # here. It must still decode successfully with a zero exit status.
+            return 'pcapng-decoder-validation-required', None, None
+        return 'unrecognized-magic-or-text-prefix', 0, None
+    major, minor, _, _, snap, link = struct.unpack(endian + 'HHIIII', header[4:])
+    if (major, minor) != (2, 4) or snap < 1:
+        return 'invalid-classic-pcap-header', 0, link
+    count = 0
+    while stream.tell() < size:
+        record = stream.read(16)
+        if len(record) < 16:
+            return 'truncated-record-header', count, link
+        _, _, captured, original = struct.unpack(endian + 'IIII', record)
+        if captured > snap or captured > original:
+            return 'invalid-record-length', count, link
+        if captured > size - stream.tell():
+            return 'truncated-record-payload', count, link
+        stream.seek(captured, os.SEEK_CUR)
+        count += 1
+    return 'classic-pcap-complete-records', count, link
+
+def start_guest_capture():
     available = adb('shell', 'command', '-v', 'tcpdump', timeout=5, check=False).strip()
     if not re.fullmatch(r'/(?:system|vendor|product|system_ext)/(?:bin|xbin)/tcpdump', available):
         return None, None, 'stock-tcpdump-unavailable'
     if adb('shell', 'pidof', 'tcpdump', timeout=5, check=False).strip():
         return None, None, 'stock-tcpdump-already-running'
-    # Capture all guest interfaces directly, with truncated snap length; raw
-    # binary stream is never decoded into public log output or uploaded.
-    with open(path, 'wb') as out:
-        proc = subprocess.Popen(ADB + ['exec-out', available, '-i', 'any', '-s', '128', '-U', '-w', '-'],
-                                stdout=out, stderr=subprocess.DEVNULL)
+    # Capture on the guest filesystem, not through adb's binary stdout stream.
+    # Limit packet count and snapshot length. The guest directory is private
+    # (root-owned 0700, files 0600), and no packets or raw logs leave the runner.
+    try:
+        adb('shell', 'mkdir', '-m', '700', GUEST_CAPTURE_DIR, timeout=5)
+    except DiagnosticError:
+        return None, None, 'private-guest-capture-directory-unavailable'
+    shell = (f'umask 077; exec {available} -i any -s 128 -U -c {GUEST_CAPTURE_LIMIT} '
+             f'-w {GUEST_CAPTURE_FILE} > {GUEST_CAPTURE_LOG} 2>&1')
+    proc = subprocess.Popen(ADB + ['shell', shell], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(2)
     pids = adb('shell', 'pidof', 'tcpdump', timeout=5, check=False).strip()
     if proc.poll() is not None or not re.fullmatch(r'\d+', pids):
         if proc.poll() is None:
             proc.terminate()
             proc.wait(timeout=5)
-        return None, None, 'stock-tcpdump-start-failed'
-    return proc, pids, 'stock-tcpdump-started'
+        raw = adb('shell', 'cat', GUEST_CAPTURE_LOG, timeout=5, check=False)
+        cleanup_guest_capture()
+        return None, None, 'stock-tcpdump-start-failed-' + capture_error_category(raw)
+    cmdline = adb('shell', 'cat', f'/proc/{pids}/cmdline', timeout=5, check=False)
+    if GUEST_CAPTURE_FILE not in cmdline.split('\0'):
+        proc.terminate()
+        proc.wait(timeout=5)
+        cleanup_guest_capture()
+        return None, None, 'stock-tcpdump-capture-pid-unverified'
+    return proc, pids, 'stock-tcpdump-guest-file-started'
 
-def stop_guest_capture(proc, pid):
+def guest_capture_qualifies(clean_exit, matched_size, stats):
+    captured = stats.get('captured')
+    return (clean_exit and matched_size and captured is not None
+            and 0 < captured < GUEST_CAPTURE_LIMIT and stats.get('dropped') == 0
+            and stats.get('interface_dropped', 0) == 0)
+
+def finish_guest_capture(proc, pid, path):
     if proc is None:
-        return
-    # Stop only the capture process started on this fresh guest.
+        return False, None
+    signal_sent = False
+    clean_exit = False
     if proc.poll() is None:
-        current = adb('shell', 'pidof', 'tcpdump', timeout=5, check=False).split()
-        if pid in current:
-            adb('shell', 'kill', '-INT', pid, timeout=5, check=False)
+        # Only signal the verified tcpdump command from this diagnostic.
+        cmdline = adb('shell', 'cat', f'/proc/{pid}/cmdline', timeout=5, check=False)
+        if GUEST_CAPTURE_FILE in cmdline.split('\0'):
+            try:
+                adb('shell', 'kill', '-INT', pid, timeout=5)
+                signal_sent = True
+            except DiagnosticError:
+                pass
         try:
-            proc.wait(timeout=8)
+            proc.wait(timeout=12)
         except subprocess.TimeoutExpired:
             proc.terminate()
             try:
@@ -425,6 +521,42 @@ def stop_guest_capture(proc, pid):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
+        still_running = pid in adb('shell', 'pidof', 'tcpdump', timeout=5, check=False).split()
+        clean_exit = signal_sent and proc.returncode == 0 and not still_running
+    # A stopped capture can be retained as partial evidence, but an early cap,
+    # failed SIGINT, still-running capture or missing stats never passes the gate.
+    raw = adb('shell', 'cat', GUEST_CAPTURE_LOG, timeout=5, check=False)
+    stats = capture_log_stats(raw)
+    captured = stats.get('captured')
+    dropped = stats.get('dropped')
+    print(f'Guest capture termination: verified SIGINT={signal_sent}; clean exit={clean_exit}; '
+          f'captured={captured}; received={stats.get("received")}; '
+          f'kernel dropped={dropped}; interface dropped={stats.get("interface_dropped")}.')
+    if not clean_exit:
+        print('Guest capture is partial or stopped early; category: ' + capture_error_category(raw))
+    size_text = adb('shell', 'stat', '-c', '%s', GUEST_CAPTURE_FILE, timeout=5, check=False).strip()
+    if not re.fullmatch(r'\d+', size_text):
+        print('Guest capture file size unavailable; no unbounded pull attempted.')
+        return False, captured
+    size = int(size_text)
+    if not 24 <= size <= GUEST_CAPTURE_MAX_BYTES:
+        print('Guest capture file absent, too small, or exceeded configured bound.')
+        return False, captured
+    try:
+        adb('pull', GUEST_CAPTURE_FILE, path, timeout=90)
+    except DiagnosticError:
+        print('Guest capture adb pull failed.')
+        return False, captured
+    matched_size = Path(path).is_file() and Path(path).stat().st_size == size
+    print(f'Guest capture pulled bytes={size}; size matched={matched_size}.')
+    complete = guest_capture_qualifies(clean_exit, matched_size, stats)
+    if not complete:
+        print('Guest capture completeness/drop gate not satisfied; decode only as partial evidence.')
+    return complete, captured
+
+def cleanup_guest_capture():
+    adb('shell', 'rm', '-f', GUEST_CAPTURE_FILE, GUEST_CAPTURE_LOG, timeout=5, check=False)
+    adb('shell', 'rmdir', GUEST_CAPTURE_DIR, timeout=5, check=False)
 
 def socket_stage_summary(stages, snapshots, app_uid):
     for name, begin, end in stages:
@@ -433,6 +565,10 @@ def socket_stage_summary(stages, snapshots, app_uid):
         isolated = set()
         other = set()
         app_states = Counter()
+        established = set()
+        app_public = set()
+        app_reported_target = set()
+        app_ports = defaultdict(set)
         route_samples = 0
         host_max = 0
         host_protocols = Counter()
@@ -452,6 +588,14 @@ def socket_stage_summary(stages, snapshots, app_uid):
                 if record.uid == app_uid:
                     app.add(key)
                     app_states[record.state] += 1
+                    app_ports[record.protocol].add(record.remote_port)
+                    if record.protocol == 6 and record.state == '01':
+                        established.add(key)
+                    remote = ipaddress.ip_address(record.remote_ip)
+                    if remote.is_global and not remote.is_multicast:
+                        app_public.add(key)
+                    if record.remote_ip == TARGET:
+                        app_reported_target.add(key)
                 elif isolated_uid(record.uid):
                     isolated.add((record.uid, key))
                 else:
@@ -464,24 +608,52 @@ def socket_stage_summary(stages, snapshots, app_uid):
               f'app-UID connected tuples={len(app)}; isolated-UID unassigned tuples={len(isolated)}; '
               f'other-UID connected tuples={len(other)}; '
               f'host emulator connected-socket peak={host_max}.')
+        print(f'  owned TCP established tuples={len(established)}; public unicast connected tuples={len(app_public)}; '
+              f'reported destination {TARGET} owned tuples={len(app_reported_target)}.')
+        for proto, ports in sorted(app_ports.items()):
+            print(f'  owned socket protocol={proto}; destination ports=[{bounded_ports(ports)}]')
+        if app_reported_target:
+            print(f'  reported destination owned socket ports=[{bounded_ports({key[4] for key in app_reported_target})}]')
         print('  app socket state sample counts: ' + ', '.join(
             f'{key}={value}' for key,value in sorted(app_states.items()) if re.fullmatch(r'[0-9A-Fa-f]{2}',key)))
         print('  host emulator protocol socket peaks: ' + ', '.join(
             f'{key}={value}' for key,value in sorted(host_protocols.items()) if key in {'tcp','udp'}))
 
-def decode_capture(path, label, stages, addresses, observations, app_uid, time_offset=0):
+def decode_capture(path, label, stages, addresses, observations, app_uid, time_offset=0,
+                   capture_complete=True, expected_records=None):
     if not Path(path).is_file() or Path(path).stat().st_size <= 24:
         print(f'{label}: capture unavailable or empty')
         return None
+    size = Path(path).stat().st_size
+    with open(path, 'rb') as stream:
+        category, records, link = inspect_capture_stream(stream, size)
+    print(f'{label}: file validation={category}; bytes={size}; complete records={records}; linktype={link}.')
+    valid_header = category in {'classic-pcap-complete-records', 'pcapng-decoder-validation-required'}
+    if not valid_header:
+        print(f'{label}: capture rejected before decoding; any complete-record count is partial evidence only.')
+        return None
+    if expected_records is not None and records != expected_records:
+        print(f'{label}: packet count differs from tcpdump final statistics; partial evidence only.')
+        capture_complete = False
     tshark = ['tshark', '-n', '-r', path, '-T', 'fields', '-E', 'occurrence=f']
     for field in FIELDS:
         tshark += ['-e', field]
-    with subprocess.Popen(tshark, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                          text=True, errors='replace') as capture:
-        summaries = capture_summary(capture.stdout, stages, addresses, observations, app_uid, time_offset)
-        if capture.wait() != 0:
-            print(f'{label}: packet capture decoding failed')
+    # Store decoder errors only in an unnamed temporary file; never print them.
+    with tempfile.TemporaryFile() as err:
+        with subprocess.Popen(tshark, stdout=subprocess.PIPE, stderr=err,
+                              text=True, errors='replace') as capture:
+            summaries = capture_summary(capture.stdout, stages, addresses, observations, app_uid, time_offset)
+            status = capture.wait()
+        if status != 0:
+            err.seek(0)
+            category = capture_error_category(err.read(8192).decode('utf-8', errors='replace'))
+            print(f'{label}: packet decoding failed; exit={status}; category={category}; any decoded rows are partial only.')
+            print_summary(summaries, stages)
             return None
+    if not capture_complete:
+        print(f'{label}: partial capture; sanitized observations are not eligible for the pass gate.')
+        print_summary(summaries, stages)
+        return None
     print(f'{label}: sanitized capture summary (not combined with other captures).')
     print_summary(summaries, stages)
     return summaries
@@ -497,6 +669,7 @@ def run_diagnostic(apk):
     foreground = False
     process_observed = False
     guest_capture, guest_capture_pid = None, None
+    guest_capture_complete, guest_packet_count = False, None
     screens = []
     guest_clock_offset = 0
     with tempfile.TemporaryDirectory(prefix='leskov-network-') as scratch:
@@ -541,7 +714,7 @@ def run_diagnostic(apk):
                 print(f'Guest capture clock correction (seconds, approximate): {guest_clock_offset:.1f}.', flush=True)
             else:
                 print('Guest clock offset unavailable; exact capture timing may be incomplete.', flush=True)
-            guest_capture, guest_capture_pid, capture_status = start_guest_capture(direct_pcap)
+            guest_capture, guest_capture_pid, capture_status = start_guest_capture()
             print(f'Guest native all-interface capture: {capture_status}.', flush=True)
             print(f'Pre-install passive Android connectivity: {passive_status()}.', flush=True)
             thread.start()
@@ -595,8 +768,12 @@ def run_diagnostic(apk):
             stop.set()
             if started:
                 thread.join(timeout=12)
-            stop_guest_capture(guest_capture, guest_capture_pid)
-            adb('emu', 'kill', timeout=10, check=False)
+            try:
+                guest_capture_complete, guest_packet_count = finish_guest_capture(guest_capture, guest_capture_pid, direct_pcap)
+            finally:
+                if guest_capture is not None:
+                    cleanup_guest_capture()
+                adb('emu', 'kill', timeout=10, check=False)
             try:
                 emulator.wait(timeout=20)
             except subprocess.TimeoutExpired:
@@ -626,7 +803,7 @@ def run_diagnostic(apk):
         if any(not table_counts[k] for k in TABLES):
             raise DiagnosticError('One or more guest TCP/UDP socket tables were unreadable')
         socket_stage_summary(stages, snapshots, app_uid)
-        direct_summary = decode_capture(direct_pcap, 'Guest native all-interface capture', stages, addresses, observations, app_uid, guest_clock_offset)
+        direct_summary = decode_capture(direct_pcap, 'Guest native all-interface capture', stages, addresses, observations, app_uid, guest_clock_offset, guest_capture_complete, guest_packet_count)
         emulator_summary = decode_capture(pcap, 'Emulator virtual NIC capture', stages, addresses, observations, app_uid)
         usable = [x for x in (direct_summary, emulator_summary) if x is not None]
         if not usable:
@@ -710,6 +887,59 @@ u0_a123 42 com.aistudio.leskov.musix
         record = SocketRecord(6,'10.0.2.15',43981,TARGET,443,99001)
         packet = Packet(100,'10.0.2.15',TARGET,6,43981,443,True)
         self.assertEqual(matching_uid(packet,{(6,43981,TARGET,443):[(100,record)]},10123),'isolated-uid-correlated-unassigned')
+    def test_capture_file_boundaries(self):
+        header = b'\xd4\xc3\xb2\xa1' + struct.pack('<HHIIII', 2, 4, 0, 0, 128, 113)
+        record = struct.pack('<IIII', 10, 0, 4, 5) + b'1234'
+        good = header + record
+        self.assertEqual(inspect_capture_stream(io.BytesIO(good), len(good)),
+                         ('classic-pcap-complete-records', 1, 113))
+        self.assertEqual(inspect_capture_stream(io.BytesIO(good[:-1]), len(good)-1),
+                         ('truncated-record-payload', 0, 113))
+        prefixed = b'notice: ' + good
+        self.assertEqual(inspect_capture_stream(io.BytesIO(prefixed), len(prefixed))[0],
+                         'unrecognized-magic-or-text-prefix')
+        bad = header + struct.pack('<IIII', 10, 0, 129, 129)
+        self.assertEqual(inspect_capture_stream(io.BytesIO(bad), len(bad))[0], 'invalid-record-length')
+    def test_capture_stats_and_error_redaction(self):
+        raw = '12 packets captured\n16 packets received by filter\n0 packets dropped by kernel\n'
+        self.assertEqual(capture_log_stats(raw), {'captured':12, 'received':16, 'dropped':0})
+        self.assertEqual(capture_error_category('file appears to have been cut short'), 'truncated-or-cut-short')
+        self.assertEqual(capture_error_category('some sensitive text'), 'unspecified-error')
+    def test_guest_capture_gate(self):
+        clean = {'captured':12, 'received':13, 'dropped':0}
+        self.assertTrue(guest_capture_qualifies(True, True, clean))
+        self.assertFalse(guest_capture_qualifies(False, True, clean))
+        self.assertFalse(guest_capture_qualifies(True, False, clean))
+        self.assertFalse(guest_capture_qualifies(True, True, {'captured':12}))
+        self.assertFalse(guest_capture_qualifies(True, True, dict(clean, dropped=1)))
+        self.assertFalse(guest_capture_qualifies(True, True, dict(clean, captured=GUEST_CAPTURE_LIMIT)))
+    def test_finish_capture_signals_verified_process_before_pull(self):
+        proc = mock.Mock()
+        proc.poll.return_value = None
+        proc.returncode = 0
+        calls = []
+        def fake_adb(*args, **kwargs):
+            calls.append(args)
+            if args[:2] == ('shell', 'cat') and args[2].endswith('/cmdline'):
+                return 'tcpdump\0-w\0' + GUEST_CAPTURE_FILE + '\0'
+            if args[:2] == ('shell', 'pidof'):
+                return ''
+            if args[:2] == ('shell', 'cat') and args[2] == GUEST_CAPTURE_LOG:
+                return '12 packets captured\n16 packets received by filter\n0 packets dropped by kernel\n'
+            if args[:2] == ('shell', 'stat'):
+                return '100'
+            return ''
+        with mock.patch(__name__+'.adb', side_effect=fake_adb), mock.patch(__name__+'.Path') as path:
+            path.return_value.is_file.return_value = True
+            path.return_value.stat.return_value.st_size = 100
+            with redirect_stdout(io.StringIO()):
+                complete, count = finish_guest_capture(proc, '42', '/private/capture.pcap')
+        self.assertTrue(complete)
+        self.assertEqual(count, 12)
+        signal_index = calls.index(('shell','kill','-INT','42'))
+        pull_index = calls.index(('pull', GUEST_CAPTURE_FILE, '/private/capture.pcap'))
+        self.assertLess(signal_index, pull_index)
+        proc.wait.assert_called()
     def test_unmatched_and_invalid(self):
         self.assertIsNone(parse_packet('malformed'))
         self.assertEqual(capture_summary([], [('baseline', 0, 1)], {'10.0.2.15'}, {}, 10123)['baseline']['packets'], {})
