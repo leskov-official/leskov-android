@@ -9,11 +9,11 @@
   <a href="https://github.com/leskov-official/leskov-android/actions/workflows/android.yml"><img src="https://github.com/leskov-official/leskov-android/actions/workflows/android.yml/badge.svg?branch=main" alt="Android CI"></a>
   <a href="https://developer.android.com/about/versions/oreo"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8+"></a>
   <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose"></a>
-  <a href="https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9"><img src="https://img.shields.io/badge/release-3.4.9-2863d9" alt="Stable release 3.4.9"></a>
+  <a href="https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0"><img src="https://img.shields.io/badge/release-3.5.0-2863d9" alt="Stable release 3.5.0"></a>
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/leskov-official/leskov-android/releases/download/v3.4.9/LESKOV-3.4.9.apk">Download APK · 3.4.9</a></strong> &nbsp;·&nbsp;
+  <strong><a href="https://github.com/leskov-official/leskov-android/releases/download/v3.5.0/LESKOV-3.5.0.apk">Download APK · 3.5.0</a></strong> &nbsp;·&nbsp;
   <a href="https://lesv.online/install.php">Installation guide</a> &nbsp;·&nbsp;
   <a href="https://lesv.online/">Open LESKOV</a>
 </p>
@@ -27,18 +27,15 @@
 
 **Explore this guide**
 
-[Install](#download-and-install) · [Experience](#experience) · [Candidate changes](#whats-new-in-350-candidate) · [Stable changes](#whats-new-in-349) · [Verification results](#release-verification)
+[Install](#download-and-install) · [Experience](#experience) · [What's new](#whats-new-in-350) · [Earlier releases](#whats-new-in-349) · [Verification results](#release-verification)
 
 [Platform](#platform) · [Developer setup](#developer-setup) · [Security](#security-and-privacy) · [Documentation](#documentation)
 
 ## Download and install
 
-> [!NOTE]
-> **Source candidate: 3.5.0 (versionCode 19).** The native support contact and session/permission lifecycle fixes require candidate verification. The published stable APK and verification results below remain 3.4.9 until a new signed candidate passes review and device acceptance and is published separately.
+### Stable release · 3.5.0
 
-### Stable release · 3.4.9
-
-Requires Android 8.0 or later. Get the signed APK above or visit the [official installation page](https://lesv.online/install.php).
+Requires Android 8.0 or later. Download the [signed APK](https://github.com/leskov-official/leskov-android/releases/download/v3.5.0/LESKOV-3.5.0.apk) or visit the [official installation page](https://lesv.online/install.php). The [3.5.0 release](https://github.com/leskov-official/leskov-android/releases/tag/v3.5.0) is the authoritative source for the APK, AAB and release evidence. If installing from the website, compare the downloaded file with the same digest.
 
 1. Download the signed release APK from the official release.
 2. Compare its SHA-256 checksum with the release notes and verify the signing certificate.
@@ -50,12 +47,10 @@ Requires Android 8.0 or later. Get the signed APK above or visit the [official i
 > [!NOTE]
 > **Updating an existing installation?** Android normally blocks downgrades. Before uninstalling, check your account access and local data. You can use the [web app](https://lesv.online/) in the meantime.
 
-The existing 3.4.9 native support menu may show the former address. For current support, use [info@lesv.online](mailto:info@lesv.online) directly.
-
 ### APK SHA-256
 
 ```text
-6733f8ecb668755467b7f2918f32cadff765e351ec8328a45863836ff67483f8
+2d38fd91b26eafc0fcc0ee976e2399bcd14923d68e86429e7c6d4f3c3bbaff0c
 ```
 
 ## Experience
@@ -68,13 +63,19 @@ The existing 3.4.9 native support menu may show the former address. For current 
 
 **Available languages:** [English](https://lesv.online/index.php?home_lang_select=en) · [Eesti](https://lesv.online/index.php?home_lang_select=et) · [Русский](https://lesv.online/index.php?home_lang_select=ru) (links open LESKOV in the selected language).
 
-## What's new in 3.5.0 (candidate)
+## What's new in 3.5.0
 
 - The native More → Support menu uses the official `info@lesv.online` contact for both the mail composer and clipboard fallback.
 - The support subtitle, email subject and clipboard feedback follow the selected Russian, Estonian or English language.
 - Native push-token registration is bound to the current account and session generation. Registration and unregistration check the authenticated account returned by the site's CSRF endpoint.
 - Camera and microphone permission results are bound to their original trusted WebView document and request. Competing or canceled requests cannot receive another request's result.
-- Before release: verify support in all three languages, login/logout/account switching and real push delivery, and ordinary audio/video calls (including denied and canceled permission prompts) on physical devices. Follow the [release acceptance checklist](docs/RELEASE_CHECKLIST_RU.md). The site's authenticated CSRF response and push contract must be checked against the live deployment; no server changes are implied by this candidate.
+- Source regression tests cover account-generation and permission-request handling. Those tests are not physical-device acceptance or proof of the current production server integration.
+
+**Русский:** актуальный адрес поддержки, защита от устаревших ответов регистрации push при смене аккаунта и корректная привязка разрешений камеры и микрофона к запросу WebView.
+
+**Eesti:** uuendatud tugiaadress; kontovahetusel eiratakse aegunud push-registreerimise vastuseid ning kaamera- ja mikrofoniload seotakse õige WebView päringuga.
+
+See the [3.5.0 release review (RU)](docs/ANDROID_3_5_0_RU.md) and [device acceptance checklist (RU)](docs/RELEASE_CHECKLIST_RU.md) for verified and outstanding checks.
 
 ## What's new in 3.4.9
 
@@ -83,7 +84,7 @@ The existing 3.4.9 native support menu may show the former address. For current 
 - Density-independent LESKOV monogram for media, push and Firebase default notification icons. SystemUI chooses tint and size. The original owner-supplied festive logo is retained byte-for-byte as the app and round icon.
 - Existing attachment, messaging, logout, signing and security rules are retained.
 
-See the [3.4.9 acceptance notes](docs/ANDROID_3_4_9_RU.md). Security results are specific to the exact binary; see the verification section below. Android and OEM launchers may mask the app icon or use cached icons temporarily; the status bar is monochrome by design.
+See the [3.4.9 acceptance notes](docs/ANDROID_3_4_9_RU.md). Its native support menu may still display the former address; use [info@lesv.online](mailto:info@lesv.online) directly for support. Security results are specific to the exact binary; see the verification section below. Android and OEM launchers may mask the app icon or use cached icons temporarily; the status bar is monochrome by design.
 
 <details>
 <summary>Earlier releases and retained fixes</summary>
@@ -116,6 +117,40 @@ See the [3.4.9 acceptance notes](docs/ANDROID_3_4_9_RU.md). Security results are
 
 ## Release verification
 
+### 3.5.0
+
+Recorded on 26 December 2026 for the exact APK and AAB from [signed build #11](https://github.com/leskov-official/leskov-android/actions/runs/52011002097).
+
+| Check | Recorded result |
+|---|---|
+| Source | [`71754dd`](https://github.com/leskov-official/leskov-android/commit/71754dd00449d46eaff4e1cf95773268e5b24855) |
+| Signed build and tests | Successful; package, version, non-debuggable APK and APK/AAB signing identity verified |
+| Runtime dependency audit | OSV: 151 resolved Maven modules; no known advisory matches at build time |
+| VirusTotal detection | [0/64 detections for the exact APK](https://www.virustotal.com/gui/file/2d38fd91b26eafc0fcc0ee976e2399bcd14923d68e86429e7c6d4f3c3bbaff0c) |
+| VirusTotal Behavior | R2DBox and Zenbox; detections, IDS and Sigma: not found; 9 informational MITRE signatures |
+| Full Zenbox report | 9/100, Non Malicious classification; generated 26 Dec 2026, 21:33:18; one dropped file classified non-malicious |
+| R2DBox observation | Firebase Installations POST returned HTTP 400; the sandbox observation does not establish its cause or invalidate the maintainer's separate physical-device result |
+| Physical Android (maintainer report, 26 Dec 2026) | Device registration for notifications, actual notification delivery and video calls worked in 3.5.0; full scenario matrix, recipient isolation and current live-server audit remain separate checks. See [3.5.0 review](docs/ANDROID_3_5_0_RU.md) |
+
+**Artifact SHA-256**
+
+```text
+APK  2d38fd91b26eafc0fcc0ee976e2399bcd14923d68e86429e7c6d4f3c3bbaff0c
+AAB  ce2cb29cabb18f566b11b1c5e5a71ebdef077d81d3ac608cfe6b8d2493c217db
+```
+
+**App-signing certificate SHA-256 (matches the existing trusted key)**
+
+```text
+529ec8e62e4711e31492c320c664b1ea4ad1a77de33bdd9ad69542e7cc4e7938
+```
+
+> [!NOTE]
+> The previously tested, unpublished 3.4.10 candidate used a different binary and had a separate unresolved sandbox IDS finding. Its results are not transferred to 3.5.0. The current report records no IDS match for this exact APK; it does not establish the cause of the earlier alert.
+
+> [!IMPORTANT]
+> Security reports are observations tied to the exact binary and analysis conditions, not a guarantee of security. Keep Play Protect enabled. Successful signing, dependency checks and sandbox results are not physical-device acceptance. The maintainer's separate device report confirms the basic notification and video-call flows; it does not establish every device, permission, account or live-server scenario.
+
 ### 3.4.9
 
 Recorded on 27 November 2026 for the exact candidate from [signed build #7](https://github.com/leskov-official/leskov-android/actions/runs/45983888176).
@@ -130,7 +165,7 @@ Recorded on 27 November 2026 for the exact candidate from [signed build #7](http
 | Sandbox behavior | No detections, IDS or Sigma matches reported; 9 informational MITRE signatures |
 
 > [!IMPORTANT]
-> Compare the 3.4.9 APK against the [digest above](#download-and-install). These results apply to the exact binary, not to subsequent rebuilds. They do not prove the absence of all vulnerabilities or malicious behavior. Certificate verification and device acceptance remain mandatory release gates.
+> Compare the historical 3.4.9 APK against its own SHA-256: `6733f8ecb668755467b7f2918f32cadff765e351ec8328a45863836ff67483f8`. These results apply to the exact binary, not to subsequent rebuilds. They do not prove the absence of all vulnerabilities or malicious behavior. Certificate verification and device acceptance remain mandatory release gates.
 
 ## Platform
 
@@ -139,8 +174,7 @@ Recorded on 27 November 2026 for the exact candidate from [signed build #7](http
 | Android | 8.0+ (API 26) |
 | Compile / target SDK | 36 |
 | Application ID | `com.aistudio.leskov.musix` |
-| Source candidate | 3.5.0 / versionCode 19 |
-| Published stable | 3.4.9 / versionCode 17 |
+| Version | 3.5.0 / versionCode 19 |
 | Architecture | Kotlin · Jetpack Compose · WebView · MediaSession · FCM |
 
 ```mermaid
@@ -208,7 +242,7 @@ sha256sum -c SHA256SUMS.txt
 apksigner verify --verbose --print-certs LESKOV-3.5.0.apk
 ```
 
-The candidate must have its own checksum, signing verification, OSV and security test evidence; do not reuse the published 3.4.9 APK's verification results.
+Every new candidate must have its own checksum, signing verification, OSV and security test evidence; do not reuse verification results from any earlier APK.
 
 Do not distribute until [the release acceptance checklist](docs/RELEASE_CHECKLIST_RU.md) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
 
@@ -247,6 +281,7 @@ Email [info@lesv.online](mailto:info@lesv.online) without including account cred
 
 ### Release notes
 
+- [3.5.0: release review and device acceptance (RU)](docs/ANDROID_3_5_0_RU.md)
 - [3.4.9: acceptance notes and changes (RU)](docs/ANDROID_3_4_9_RU.md)
 - [3.4.8: acceptance notes and changes (RU)](docs/ANDROID_3_4_8_RU.md)
 - [3.4.7: acceptance notes (RU)](docs/ANDROID_3_4_7_RU.md)
