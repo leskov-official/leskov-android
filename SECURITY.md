@@ -1,9 +1,31 @@
-# Reporting a security issue
+# LESKOV Android security
 
-Please email [info@lesv.online](mailto:info@lesv.online) privately. Keep sensitive details out of public issues and pull requests.
+**Private security reporting** · [Release verification](README.md#release-verification) · [Security and privacy](README.md#security-and-privacy)
 
-Include the app version, Android version, affected feature, expected behavior and a minimal way to reproduce the problem using test data. For installation problems, include the download source and APK SHA-256 if available.
+## Reporting a security issue
 
-Remove passwords, tokens, private messages, signing material and personal information from screenshots and logs.
+Please email **[info@lesv.online](mailto:info@lesv.online)** privately.
 
-See [release verification](README.md#release-verification) and [security and privacy](README.md#security-and-privacy).
+> [!IMPORTANT]
+> Keep sensitive details out of public issues and pull requests. Remove passwords, tokens, private messages, signing material and personal information from screenshots and logs.
+
+## What to include
+
+To help reproduce the problem, include:
+
+- App version and Android version.
+- Affected feature and expected behavior.
+- A minimal way to reproduce the problem using test data.
+- For installation problems: the download source and APK SHA-256, if available.
+
+Use test data in your report and redact sensitive material before attaching screenshots or logs.
+
+## Release verification and privacy
+
+- [Release verification](README.md#release-verification): recorded results for the exact release binary.
+- [Security and privacy](README.md#security-and-privacy): application security context and review limitations.
+- [LESKOV privacy policy](https://lesv.online/privacy_policy.php) · [Terms](https://lesv.online/terms.php).
+
+---
+
+<p align="center"><a href="mailto:info@lesv.online">Private security contact</a> &nbsp;·&nbsp; <a href="README.md">LESKOV Android README</a></p>
