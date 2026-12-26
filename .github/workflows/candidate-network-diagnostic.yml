@@ -1,0 +1,119 @@
+name: LESKOV 3.4.10 — signed candidate network diagnostic
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/candidate-network-diagnostic.yml'
+      - 'tools/diagnose_candidate_network.py'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: leskov-candidate-network-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  parser-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 tools/diagnose_candidate_network.py --self-test
+
+  diagnostic:
+    # Never install the signed APK or exercise the live public site in a PR run.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: parser-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CANDIDATE_DIR: ${{ runner.temp }}/leskov-candidate
+      CANDIDATE_SOURCE: 839ebd0b14798b852682ec7960bab241b38610d2
+      EXPECTED_CERT_SHA256: 529ec8e62e4711e31492c320c664b1ea4ad1a77de33bdd9ad69542e7cc4e7938
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.CANDIDATE_SOURCE }}
+          path: candidate-source
+          persist-credentials: false
+      - name: Download exact signed artifact from successful run 51991846942
+        uses: actions/download-artifact@v6
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51991846942
+          artifact-ids: 17929825515
+          path: ${{ env.CANDIDATE_DIR }}
+      - name: Check immutable artifact and prior resolved dependency evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CANDIDATE_DIR"
+          printf '%s  %s\n' e75c32718707e6a9e2fc23d17c24a02efbfc27aa470e1660528067eec684a029 LESKOV-3.4.10.apk f61a2e851e1f73a2fa6900aa5dd26a4c887afda16822af0b61c33401ac0e6071 LESKOV-3.4.10.aab | sha256sum --check
+          test "$(cat source-commit.txt)" = "$CANDIDATE_SOURCE"
+          python3 - <<'PY'
+          import json, zipfile
+          with open('osv-report.json') as f:
+              report = json.load(f)
+          with open('release-dependencies.tsv') as f:
+              inventory = {line.strip() for line in f if line.strip()}
+          if (report.get('status') != 'no_known_findings' or report.get('modules_checked') != 151
+                  or report.get('findings') != [] or len(inventory) != 151):
+              raise SystemExit('Existing resolved OSV evidence does not match expected signed-run results')
+          with zipfile.ZipFile('LESKOV-3.4.10.apk') as apk:
+              if apk.testzip() is not None or 'AndroidManifest.xml' not in apk.namelist():
+                  raise SystemExit('APK archive integrity check failed')
+          print('Signed run #10 dependency evidence: 151 resolved modules, 0 known advisory matches at build time (not a fresh scan).')
+          print('APK ZIP integrity: passed; source commit matches.')
+          PY
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - name: Install Android SDK and packet summary utility
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm || { echo 'KVM device unavailable; cannot run accelerated emulator'; exit 1; }
+          # Runner-scoped access to the emulator's KVM device only.
+          sudo chmod 0666 /dev/kvm
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager 'platform-tools' 'build-tools;36.0.0' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tshark > /dev/null
+      - name: Verify genuine APK package, version, certificate and source checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_BIN="$ANDROID_HOME/build-tools/36.0.0"
+          "$SDK_BIN/apksigner" verify --verbose --print-certs "$CANDIDATE_DIR/LESKOV-3.4.10.apk" > "$RUNNER_TEMP/diagnostic-signature.txt"
+          "$SDK_BIN/aapt" dump badging "$CANDIDATE_DIR/LESKOV-3.4.10.apk" > "$RUNNER_TEMP/diagnostic-badging.txt"
+          cd candidate-source
+          python3 tools/verify_release.py "$RUNNER_TEMP/diagnostic-signature.txt" "$RUNNER_TEMP/diagnostic-badging.txt"
+          python3 tools/validate_source.py
+          python3 tools/test_verify_release.py
+          python3 tools/test_security_release.py
+          python3 tools/test_mobile_backend.py
+          node tools/test_player_bridge.js
+          node tools/test_app_shell.js
+          node tools/test_logout.js
+          echo 'Verified package com.aistudio.leskov.musix, version 3.4.10/code 18, signing certificate and pinned source checks.'
+      - name: Observe normal guest-mode launch and compare network baselines
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo no | avdmanager create avd --name leskov-diagnostic --package 'system-images;android-35;google_apis;x86_64' --force
+          python3 tools/diagnose_candidate_network.py "$CANDIDATE_DIR/LESKOV-3.4.10.apk"
+      - name: Remove temporary candidate and identity files
+        if: always()
+        shell: bash
+        run: rm -rf "$CANDIDATE_DIR" "$RUNNER_TEMP/diagnostic-signature.txt" "$RUNNER_TEMP/diagnostic-badging.txt"
