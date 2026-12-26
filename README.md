@@ -27,14 +27,14 @@
 
 **Explore this guide**
 
-[Install](#download-and-install) · [Experience](#experience) · [Candidate changes](#whats-new-in-3410-candidate) · [Stable changes](#whats-new-in-349) · [Verification results](#release-verification)
+[Install](#download-and-install) · [Experience](#experience) · [Candidate changes](#whats-new-in-350-candidate) · [Stable changes](#whats-new-in-349) · [Verification results](#release-verification)
 
 [Platform](#platform) · [Developer setup](#developer-setup) · [Security](#security-and-privacy) · [Documentation](#documentation)
 
 ## Download and install
 
 > [!NOTE]
-> **Source candidate: 3.4.10 (versionCode 18).** The support contact update is under development. The published stable APK and verification results below remain 3.4.9 until a new signed candidate passes review and device acceptance and is published separately.
+> **Source candidate: 3.5.0 (versionCode 19).** The native support contact and session/permission lifecycle fixes require candidate verification. The published stable APK and verification results below remain 3.4.9 until a new signed candidate passes review and device acceptance and is published separately.
 
 ### Stable release · 3.4.9
 
@@ -68,11 +68,13 @@ The existing 3.4.9 native support menu may show the former address. For current 
 
 **Available languages:** [English](https://lesv.online/index.php?home_lang_select=en) · [Eesti](https://lesv.online/index.php?home_lang_select=et) · [Русский](https://lesv.online/index.php?home_lang_select=ru) (links open LESKOV in the selected language).
 
-## What's new in 3.4.10 (candidate)
+## What's new in 3.5.0 (candidate)
 
 - The native More → Support menu uses the official `info@lesv.online` contact for both the mail composer and clipboard fallback.
 - The support subtitle, email subject and clipboard feedback follow the selected Russian, Estonian or English language.
-- Before release: verify the More → Support menu in all three languages on a device with a mail app and on a device without one; confirm the destination and copied address without sending an unnecessary email.
+- Native push-token registration is bound to the current account and session generation. Registration and unregistration check the authenticated account returned by the site's CSRF endpoint.
+- Camera and microphone permission results are bound to their original trusted WebView document and request. Competing or canceled requests cannot receive another request's result.
+- Before release: verify support in all three languages, login/logout/account switching and real push delivery, and ordinary audio/video calls (including denied and canceled permission prompts) on physical devices. Follow the [release acceptance checklist](docs/RELEASE_CHECKLIST_RU.md). The site's authenticated CSRF response and push contract must be checked against the live deployment; no server changes are implied by this candidate.
 
 ## What's new in 3.4.9
 
@@ -137,7 +139,7 @@ Recorded on 27 November 2026 for the exact candidate from [signed build #7](http
 | Android | 8.0+ (API 26) |
 | Compile / target SDK | 36 |
 | Application ID | `com.aistudio.leskov.musix` |
-| Source candidate | 3.4.10 / versionCode 18 |
+| Source candidate | 3.5.0 / versionCode 19 |
 | Published stable | 3.4.9 / versionCode 17 |
 | Architecture | Kotlin · Jetpack Compose · WebView · MediaSession · FCM |
 
@@ -199,11 +201,11 @@ Configure the **Variable** `RELEASE_CERT_SHA256` with the independently known SH
 
 Protect `main`, review workflow changes, require passing CI before merges and restrict write access before running signing jobs. Run signing only from trusted, reviewed source; never expose signing secrets to untrusted pull requests. Keep an encrypted offline backup of the existing key.
 
-The signed workflow is manual and does not publish automatically. To build a candidate, run **Actions → LESKOV Android — signed release candidate → Run workflow → main**. Download `LESKOV-3.4.10-signed-candidate` after all steps succeed. It contains a signed APK, AAB, APK and AAB signature reports, package metadata, OSV audit evidence, SHA256SUMS and source commit. Verify locally:
+The signed workflow is manual and does not publish automatically. To build a candidate, run **Actions → LESKOV Android — signed release candidate → Run workflow → main**. Download `LESKOV-3.5.0-signed-candidate` after all steps succeed. It contains a signed APK, AAB, APK and AAB signature reports, package metadata, OSV audit evidence, SHA256SUMS and source commit. Verify locally:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
-apksigner verify --verbose --print-certs LESKOV-3.4.10.apk
+apksigner verify --verbose --print-certs LESKOV-3.5.0.apk
 ```
 
 The candidate must have its own checksum, signing verification, OSV and security test evidence; do not reuse the published 3.4.9 APK's verification results.
