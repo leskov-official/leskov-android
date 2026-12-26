@@ -302,17 +302,54 @@ def print_summary(summaries, stages):
                 print(f'  reported destination {TARGET}: protocol={proto}; ports=[{bounded_ports(seen)}]; '
                       f'packets={total}; {owner}')
 
-def command(args, timeout=30, check=True):
+def command_failure_category(raw):
+    low = raw.lower()
+    for category, tokens in [
+        ('adb-device-offline', ('device offline', 'device is offline')),
+        ('adb-device-missing', ('no devices/emulators found', 'device not found', 'not found in transport')),
+        ('adb-transport-closed', ('connection reset', 'connection refused', 'broken pipe', 'error: closed', 'transport error')),
+        ('adb-unauthorized', ('unauthorized',)),
+        ('installer-rejected', ('install_failed_', 'failed to install')),
+        ('permission-error', ('permission denied', 'operation not permitted')),
+    ]:
+        if any(token in low for token in tokens):
+            return category
+    if re.search(r'device\s+[^\n]+\s+not found', low):
+        return 'adb-device-missing'
+    return 'unspecified-error' if raw.strip() else 'no-error-text'
+
+def command(args, timeout=30, check=True, operation='required diagnostic command'):
     try:
-        result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        # Keep process output private; allowlist only error classifications.
+        result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 timeout=timeout, text=True, errors='replace', check=False)
-    except (OSError, subprocess.TimeoutExpired):
+    except subprocess.TimeoutExpired:
         if check:
-            raise DiagnosticError('Required diagnostic command unavailable or timed out') from None
+            raise DiagnosticError(f'{operation}: timed out') from None
+        return ''
+    except OSError:
+        if check:
+            raise DiagnosticError(f'{operation}: executable unavailable') from None
         return ''
     if result.returncode and check:
-        raise DiagnosticError('Required diagnostic command failed (raw output intentionally withheld)')
+        category = command_failure_category((result.stderr or '') + '\n' + (result.stdout or ''))
+        raise DiagnosticError(f'{operation}: command failed ({category}; exit={result.returncode})')
     return result.stdout if not result.returncode else ''
+
+def preserve_partial_stage(stages, phase, now):
+    if phase is not None:
+        name, start = phase
+        if now >= start:
+            stages.append((name + ' (partial)', start, now))
+
+def passive_emulator_health(emulator):
+    # No reconnect, restart, route changes or generated requests.
+    code = emulator.poll()
+    process = 'running' if code is None else f'exited(code={code})'
+    state = adb('get-state', timeout=5, check=False).strip()
+    if state not in {'device', 'offline', 'unauthorized', 'recovery', 'bootloader'}:
+        state = 'unavailable'
+    print(f'Emulator health before cleanup: process={process}; adb-state={state}.')
 
 def adb(*args, **kwargs):
     return command(ADB + list(args), **kwargs)
@@ -602,7 +639,9 @@ def socket_stage_summary(stages, snapshots, app_uid):
                     other.add((record.uid, key))
         delta_rx = sum(max(0, last_interfaces[k][0]-v[0]) for k,v in first_interfaces.items())
         delta_tx = sum(max(0, last_interfaces[k][1]-v[1]) for k,v in first_interfaces.items())
+        tail_gap = f'{max(0, end-selected[-1][0]):.1f}' if selected else 'unavailable'
         print(f'{name}: independent socket/interface evidence: samples={len(selected)}; '
+              f'sample-tail-gap-seconds={tail_gap}; '
               f'default-route samples={route_samples}; non-loopback interfaces={len(first_interfaces)}; '
               f'RX packet delta={delta_rx}; TX packet delta={delta_tx}; '
               f'app-UID connected tuples={len(app)}; isolated-UID unassigned tuples={len(isolated)}; '
@@ -658,6 +697,40 @@ def decode_capture(path, label, stages, addresses, observations, app_uid, time_o
     print_summary(summaries, stages)
     return summaries
 
+def safe_decode_capture(*args):
+    try:
+        return decode_capture(*args)
+    except Exception as error:
+        print(f'{args[1]}: decoder unavailable ({type(error).__name__}); independent observations retained.')
+        return None
+
+def diagnostic_gate(operation_failure, stages, app_uid, addresses, table_counts, process_observed,
+                    foreground, usable, screens):
+    # A transport/operation interruption will never qualify, even if partial
+    # captures or owned sockets are useful evidence.
+    if operation_failure:
+        raise DiagnosticError(f'Observation ended early ({operation_failure}); retained evidence is incomplete')
+    expected = {'pre-install baseline', 'install / system app-link verification',
+                'normal anonymous launcher / idle', 'post-force-stop baseline'}
+    if {name for name, _, _ in stages} != expected:
+        raise DiagnosticError('One or more observation stages incomplete')
+    if app_uid is None:
+        raise DiagnosticError('Installed package UID unavailable; attribution incomplete')
+    if not addresses:
+        raise DiagnosticError('No guest IP addresses observed; cannot isolate guest outbound packets')
+    if any(not table_counts[k] for k in TABLES):
+        raise DiagnosticError('One or more guest TCP/UDP socket tables were unreadable')
+    if not usable:
+        raise DiagnosticError('No decodable guest packet capture; observation incomplete')
+    if not process_observed or not foreground:
+        raise DiagnosticError('Guest launcher visibility/process was not confirmed; observation incomplete')
+    if not any(sum(sum(v['packets'].values()) for v in rows.values()) for rows in usable):
+        raise DiagnosticError('No outbound IP packets decoded in measured stages; observation incomplete')
+    if not any(rows['normal anonymous launcher / idle']['app_public_packets'] for rows in usable):
+        raise DiagnosticError('No app-UID-correlated public unicast TCP/UDP egress in either capture; network observation incomplete')
+    if screens and all(status == 'offline-or-connection-error-visible' for status in screens):
+        raise DiagnosticError('Only offline/connection-error screen observed; normal web flow not established')
+
 def run_diagnostic(apk):
     import hashlib
     if hashlib.sha256(Path(apk).read_bytes()).hexdigest() != APK_SHA256:
@@ -671,6 +744,8 @@ def run_diagnostic(apk):
     guest_capture, guest_capture_pid = None, None
     guest_capture_complete, guest_packet_count = False, None
     screens = []
+    operation_failure = None
+    open_stage = None
     guest_clock_offset = 0
     with tempfile.TemporaryDirectory(prefix='leskov-network-') as scratch:
         os.chmod(scratch, 0o700)
@@ -699,9 +774,9 @@ def run_diagnostic(apk):
         started = False
         try:
             wait_boot(emulator)
-            adb('root', timeout=30)
-            adb('wait-for-device', timeout=60)
-            if adb('shell', 'id', '-u').strip() != '0':
+            adb('root', timeout=30, operation='guest root')
+            adb('wait-for-device', timeout=60, operation='wait for Android device')
+            if adb('shell', 'id', '-u', operation='verify guest root').strip() != '0':
                 raise DiagnosticError('Guest root unavailable; cannot validate socket UID correlation')
             # Unlock the empty emulator; do not grant any app permission or sign in.
             adb('shell', 'input', 'keyevent', '82')
@@ -720,15 +795,18 @@ def run_diagnostic(apk):
             thread.start()
             started = True
             start = time.time()
+            open_stage = ('pre-install baseline', start)
             time.sleep(30)
             end = time.time()
             stages.append(('pre-install baseline', start, end))
+            open_stage = None
             print('Fresh emulator baseline captured.', flush=True)
             start = end
-            result = adb('install', apk, timeout=120)
+            open_stage = ('install / system app-link verification', start)
+            result = adb('install', apk, timeout=120, operation='install exact signed APK')
             if 'Success' not in result:
                 raise DiagnosticError('Exact candidate did not install')
-            listing = adb('shell', 'cmd', 'package', 'list', 'packages', '-U', PACKAGE)
+            listing = adb('shell', 'cmd', 'package', 'list', 'packages', '-U', PACKAGE, operation='identify installed package UID')
             match = re.search(r'^package:' + re.escape(PACKAGE) + r'\s+uid:(\d+)\s*$', listing, re.M)
             if not match:
                 raise DiagnosticError('Cannot identify installed package UID')
@@ -736,14 +814,16 @@ def run_diagnostic(apk):
             time.sleep(12)
             end = time.time()
             stages.append(('install / system app-link verification', start, end))
+            open_stage = None
             print('Exact signed APK installed successfully; package UID established.', flush=True)
             start = end
+            open_stage = ('normal anonymous launcher / idle', start)
             activity = adb('shell', 'cmd', 'package', 'resolve-activity', '--brief',
-                           '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-p', PACKAGE)
+                           '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-p', PACKAGE, operation='resolve launcher activity')
             component = activity.strip().splitlines()[-1].strip()
             if not re.fullmatch(re.escape(PACKAGE) + r'/[A-Za-z0-9_.$]+', component):
                 raise DiagnosticError('Cannot resolve verified package launcher component')
-            result = adb('shell', 'am', 'start', '-W', '-n', component, timeout=60)
+            result = adb('shell', 'am', 'start', '-W', '-n', component, timeout=60, operation='launch exact installed APK')
             if 'Status: ok' not in result:
                 raise DiagnosticError('Launcher did not report successful start')
             time.sleep(20)
@@ -758,18 +838,34 @@ def run_diagnostic(apk):
             print(f'Late passive screen: {screens[-1]}; connectivity: {passive_status()}.', flush=True)
             end = time.time()
             stages.append(('normal anonymous launcher / idle', start, end))
+            open_stage = None
             print('Normal launcher invoked; no login, grants, or synthetic network requests.', flush=True)
-            adb('shell', 'am', 'force-stop', PACKAGE)
+            adb('shell', 'am', 'force-stop', PACKAGE, operation='force-stop installed APK')
             start = time.time()
+            open_stage = ('post-force-stop baseline', start)
             time.sleep(30)
             end = time.time()
             stages.append(('post-force-stop baseline', start, end))
+            open_stage = None
+        except DiagnosticError as error:
+            operation_failure = str(error)
+            preserve_partial_stage(stages, open_stage, time.time())
+            print(f'Observation interrupted: {operation_failure}. Retaining existing measurements.', flush=True)
+            passive_emulator_health(emulator)
+        except Exception as error:
+            operation_failure = 'unexpected observation error: ' + type(error).__name__
+            preserve_partial_stage(stages, open_stage, time.time())
+            print(f'Observation interrupted: {operation_failure}. Retaining existing measurements.', flush=True)
+            passive_emulator_health(emulator)
         finally:
             stop.set()
             if started:
                 thread.join(timeout=12)
             try:
                 guest_capture_complete, guest_packet_count = finish_guest_capture(guest_capture, guest_capture_pid, direct_pcap)
+            except Exception as error:
+                guest_capture_complete = False
+                print('Guest capture finalization interrupted: ' + type(error).__name__ + '; retaining independent observations.')
             finally:
                 if guest_capture is not None:
                     cleanup_guest_capture()
@@ -798,30 +894,25 @@ def run_diagnostic(apk):
               f'TCP6={table_counts["tcp6"]}; UDP={table_counts["udp"]}; UDP6={table_counts["udp6"]}; '
               f'app-named processes seen={len(processes_seen)}.')
         print(f'App launcher process observed: {process_observed}; foreground confirmed: {foreground}.')
-        if not addresses:
-            raise DiagnosticError('No guest IP addresses observed; cannot isolate guest outbound packets')
-        if any(not table_counts[k] for k in TABLES):
-            raise DiagnosticError('One or more guest TCP/UDP socket tables were unreadable')
-        socket_stage_summary(stages, snapshots, app_uid)
-        direct_summary = decode_capture(direct_pcap, 'Guest native all-interface capture', stages, addresses, observations, app_uid, guest_clock_offset, guest_capture_complete, guest_packet_count)
-        emulator_summary = decode_capture(pcap, 'Emulator virtual NIC capture', stages, addresses, observations, app_uid)
+        print(f'Package UID established: {app_uid is not None}; '
+              f'completed or partial stages retained: {len(stages)}; interrupted={operation_failure is not None}.')
+        if app_uid is None:
+            print('Package UID unavailable: any app-owner tuple counts below are not evidence of absence.')
+        if stages:
+            socket_stage_summary(stages, snapshots, app_uid)
+        else:
+            print('No stage socket summary available; the observation ended before the first stage.')
+        direct_summary = safe_decode_capture(direct_pcap, 'Guest native all-interface capture', stages, addresses, observations, app_uid, guest_clock_offset, guest_capture_complete, guest_packet_count)
+        emulator_summary = safe_decode_capture(pcap, 'Emulator virtual NIC capture', stages, addresses, observations, app_uid)
         usable = [x for x in (direct_summary, emulator_summary) if x is not None]
-        if not usable:
-            raise DiagnosticError('No decodable guest packet capture; observation incomplete')
         print('Scope: observed IP packets only; no payloads, private URLs, DNS names or raw captures published.')
         print('Correlation uses exact socket tuple and timing, not definitive process identity; short-lived, '
               'unconnected UDP, shared/system or isolated WebView sockets may remain unattributed. '
-            'Isolated UIDs are reported separately but not assigned to LESKOV without evidence.')
+              'Isolated UIDs are reported separately but not assigned to LESKOV without evidence.')
         print('These observations are not an antivirus verdict, an IDS reproduction, or a full security audit. '
               'No observed pattern can overturn the original sandbox finding on its own.')
-        if not process_observed or not foreground:
-            raise DiagnosticError('Guest launcher visibility/process was not confirmed; observation incomplete')
-        if not any(sum(sum(v['packets'].values()) for v in rows.values()) for rows in usable):
-            raise DiagnosticError('No outbound IP packets decoded in measured stages; observation incomplete')
-        if not any(rows['normal anonymous launcher / idle']['app_public_packets'] for rows in usable):
-            raise DiagnosticError('No app-UID-correlated public unicast TCP/UDP egress in either capture; network observation incomplete')
-        if screens and all(status == 'offline-or-connection-error-visible' for status in screens):
-            raise DiagnosticError('Only offline/connection-error screen observed; normal web flow not established')
+        diagnostic_gate(operation_failure, stages, app_uid, addresses, table_counts,
+                        process_observed, foreground, usable, screens)
         print('PASS: exact signed candidate installed, launched, and observed with app-UID socket correlation.')
 
 class ParserTests(unittest.TestCase):
@@ -940,6 +1031,80 @@ u0_a123 42 com.aistudio.leskov.musix
         pull_index = calls.index(('pull', GUEST_CAPTURE_FILE, '/private/capture.pcap'))
         self.assertLess(signal_index, pull_index)
         proc.wait.assert_called()
+    def test_interruption_preserves_stage_and_rejects_gate(self):
+        stages = [('pre-install baseline', 0, 30)]
+        preserve_partial_stage(stages, ('normal anonymous launcher / idle', 40), 60)
+        self.assertEqual(stages[-1], ('normal anonymous launcher / idle (partial)', 40, 60))
+        record = SocketRecord(6, '10.0.2.15', 43981, TARGET, 443, 10123, '01')
+        snapshots = [(50, ([record], {'10.0.2.15'}, {'tcp'}, {PACKAGE}, {}, True), (0, Counter()))]
+        with redirect_stdout(io.StringIO()) as out:
+            socket_stage_summary(stages, snapshots, 10123)
+        self.assertIn('app-UID connected tuples=1', out.getvalue())
+        self.assertIn('owned TCP established tuples=1', out.getvalue())
+        with self.assertRaisesRegex(DiagnosticError, 'Observation ended early'):
+            diagnostic_gate('force-stop installed APK: command failed (adb-device-missing; exit=1)',
+                            stages, 10123, {'10.0.2.15'}, Counter({'tcp':1}),
+                            True, True, [], [])
+    def test_run_preserves_completed_observations_after_force_stop_failure(self):
+        def fake_adb(*args, **kwargs):
+            if args == ('shell', 'id', '-u'):
+                return '0'
+            if args == ('shell', 'date', '+%s'):
+                return '1760000000'
+            if args[0] == 'install':
+                return 'Success'
+            if args[:4] == ('shell', 'cmd', 'package', 'list'):
+                return f'package:{PACKAGE} uid:10123\n'
+            if args[:4] == ('shell', 'cmd', 'package', 'resolve-activity'):
+                return PACKAGE + '/com.example.MainActivity'
+            if args[:3] == ('shell', 'am', 'start'):
+                return 'Status: ok'
+            if args[:3] == ('shell', 'dumpsys', 'activity'):
+                return 'topResumedActivity ' + PACKAGE
+            if args[:2] == ('shell', 'pidof'):
+                return '42'
+            if args[:3] == ('shell', 'am', 'force-stop'):
+                raise DiagnosticError('force-stop installed APK: command failed (adb-device-missing; exit=1)')
+            return ''
+        emulator = mock.Mock()
+        emulator.poll.return_value = None
+        with mock.patch.dict(os.environ, {'ANDROID_HOME':'/fake-sdk'}), \
+                mock.patch('hashlib.sha256') as sha, \
+                mock.patch.object(Path, 'read_bytes', return_value=b''), \
+                mock.patch.object(Path, 'open', mock.mock_open()), \
+                mock.patch('tempfile.TemporaryDirectory') as tmp, \
+                mock.patch('os.chmod'), \
+                mock.patch('subprocess.Popen', return_value=emulator), \
+                mock.patch('time.sleep'), \
+                mock.patch('threading.Thread'), \
+                mock.patch(__name__+'.wait_boot'), \
+                mock.patch(__name__+'.adb', side_effect=fake_adb), \
+                mock.patch(__name__+'.start_guest_capture', return_value=(None,None,'unavailable')), \
+                mock.patch(__name__+'.passive_status', return_value='default-validated'), \
+                mock.patch(__name__+'.passive_screen', return_value='webview-visible-with-accessibility-content'), \
+                mock.patch(__name__+'.safe_decode_capture', return_value=None) as decode, \
+                mock.patch(__name__+'.socket_stage_summary', wraps=socket_stage_summary) as summary, \
+                redirect_stdout(io.StringIO()) as out:
+            sha.return_value.hexdigest.return_value = APK_SHA256
+            tmp.return_value.__enter__.return_value = '/private/mock'
+            with self.assertRaisesRegex(DiagnosticError, 'Observation ended early .*force-stop installed APK'):
+                run_diagnostic('/private/exact.apk')
+        self.assertIn('Retaining existing measurements', out.getvalue())
+        self.assertIn('Emulator health before cleanup', out.getvalue())
+        self.assertIn('Package UID established: True', out.getvalue())
+        names = {name for name,_,_ in summary.call_args.args[0]}
+        self.assertIn('normal anonymous launcher / idle', names)
+        self.assertNotIn('post-force-stop baseline', names)
+        self.assertEqual(decode.call_count, 2)
+    def test_redacted_command_failure(self):
+        stderr = "error: device 'private-device-identifier' not found"
+        failed = subprocess.CompletedProcess(['adb'], 1, stdout='', stderr=stderr)
+        with mock.patch('subprocess.run', return_value=failed):
+            with self.assertRaises(DiagnosticError) as caught:
+                command(['adb'], operation='force-stop installed APK')
+            self.assertIn('adb-device-missing', str(caught.exception))
+            self.assertNotIn('private-device-identifier', str(caught.exception))
+            self.assertEqual(command(['adb'], check=False), '')
     def test_unmatched_and_invalid(self):
         self.assertIsNone(parse_packet('malformed'))
         self.assertEqual(capture_summary([], [('baseline', 0, 1)], {'10.0.2.15'}, {}, 10123)['baseline']['packets'], {})
