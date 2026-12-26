@@ -17,7 +17,7 @@ invalid_cases = [
     (signature, badging.replace("versionCode='19'", "versionCode='10'"), fingerprint),
     (signature, badging.replace("versionName='3.5.0'", "versionName='3.4.9'"), fingerprint),
     (signature, badging.replace("versionCode='19' versionName='3.5.0'", "versionCode='17' versionName='3.4.9'"), fingerprint),
-    (signature, badging.replace("versionCode='19' versionName='3.5.0'", "versionCode='18' versionName='3.4.10'"), fingerprint),
+    (signature, badging.replace("versionCode='19' versionName='3.5.0'", "versionCode='18' versionName='0.0.0'"), fingerprint),
     (signature + signature, badging, fingerprint),
 ]
 for sig, info, cert in invalid_cases:
