@@ -1,42 +1,67 @@
-<div align="center">
-  <img src="app/src/main/res/drawable-nodpi/leskov_application_icon.png" width="104" alt="LESKOV">
-  <h1>LESKOV for Android</h1>
-  <p>Discover tracks, follow artists and keep conversations going on Android.</p>
+<p align="center">
+  <a href="https://lesv.online/"><img src="app/src/main/res/drawable-nodpi/leskov_application_icon.png" width="104" alt="LESKOV"></a>
+</p>
 
-[![Android CI](https://github.com/leskov-official/leskov-android/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/leskov-official/leskov-android/actions/workflows/android.yml)
-  [![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/oreo)
-  [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-  [![Stable release](https://img.shields.io/badge/release-3.4.9-2863d9)](https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9)
+<h1 align="center">LESKOV for Android</h1>
+<p align="center"><strong>Discover tracks, follow artists and keep conversations going on Android.</strong></p>
 
-  **[LESKOV profile](https://github.com/leskov-official) · [Download APK · 3.4.9](https://github.com/leskov-official/leskov-android/releases/download/v3.4.9/LESKOV-3.4.9.apk) · [Open LESKOV](https://lesv.online/) · [All releases](https://github.com/leskov-official/leskov-android/releases) · [Support](mailto:info@lesv.online)**
-</div>
+<p align="center">
+  <a href="https://github.com/leskov-official/leskov-android/actions/workflows/android.yml"><img src="https://github.com/leskov-official/leskov-android/actions/workflows/android.yml/badge.svg?branch=main" alt="Android CI"></a>
+  <a href="https://developer.android.com/about/versions/oreo"><img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 8+"></a>
+  <a href="https://kotlinlang.org/"><img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose"></a>
+  <a href="https://github.com/leskov-official/leskov-android/releases/tag/v3.4.9"><img src="https://img.shields.io/badge/release-3.4.9-2863d9" alt="Stable release 3.4.9"></a>
+</p>
+
+<p align="center">
+  <strong><a href="https://github.com/leskov-official/leskov-android/releases/download/v3.4.9/LESKOV-3.4.9.apk">Download APK · 3.4.9</a></strong> &nbsp;·&nbsp;
+  <a href="https://lesv.online/install.php">Installation guide</a> &nbsp;·&nbsp;
+  <a href="https://lesv.online/">Open LESKOV</a>
+</p>
+<p align="center">
+  <a href="https://github.com/leskov-official">LESKOV profile</a> &nbsp;·&nbsp;
+  <a href="https://github.com/leskov-official/leskov-android/releases">All releases</a> &nbsp;·&nbsp;
+  <a href="mailto:info@lesv.online">Support</a>
+</p>
+
+---
+
+**Explore this guide**
+
+[Install](#download-and-install) · [Experience](#experience) · [What’s new](#whats-new-in-349) · [Verification results](#release-verification)
+
+[Platform](#platform) · [Developer setup](#developer-setup) · [Security](#security-and-privacy) · [Documentation](#documentation)
 
 ## Download and install
 
-Requires Android 8.0 or later. Get the signed APK above or visit the [official installation page](https://lesv.online/install.php). Debug builds are for testing only.
+### Stable release · 3.4.9
 
-**Updating an existing installation?** Android normally blocks downgrades. Before uninstalling, check your account access and local data. You can use the [web app](https://lesv.online/) in the meantime.
+Requires Android 8.0 or later. Get the signed APK above or visit the [official installation page](https://lesv.online/install.php).
 
-Use only a verified signed release APK. Compare the SHA-256 checksum with the release notes. Keep Google Play Protect enabled. If installation is blocked as harmful, stop and contact the developer. The web app is available as an alternative.
+1. Download the signed release APK from the official release.
+2. Compare its SHA-256 checksum with the release notes and verify the signing certificate.
+3. Keep Google Play Protect enabled when installing.
 
-**APK SHA-256**
+> [!IMPORTANT]
+> Use only a verified signed release APK. Debug builds are for testing only. If installation is blocked as harmful, stop and contact the developer. The web app is available as an alternative.
+
+> [!NOTE]
+> **Updating an existing installation?** Android normally blocks downgrades. Before uninstalling, check your account access and local data. You can use the [web app](https://lesv.online/) in the meantime.
+
+### APK SHA-256
 
 ```text
 6733f8ecb668755467b7f2918f32cadff765e351ec8328a45863836ff67483f8
 ```
 
-[Verification results](#release-verification) · [What’s new](#whats-new-in-349) · [Developer setup](#developer-setup) · [Security](#security-and-privacy) · [Documentation](#documentation)
-
 ## Experience
 
-| Feature | Description |
-|---|---|
-| Music & media | Website-owned playback with Android MediaSession, track artwork and background controls |
-| Community | Feed, search, profiles and artist content |
-| Conversations | Messages, photos, attachments, voice messages and video calls where available |
-| Notifications | FCM integration, deep links to conversations, sender avatars when available; OS privacy settings apply |
-| Personalization | Light, dark and seasonal website themes; native guest navigation |
-| Languages | Russian · Estonian · English |
+- **Music & media:** website-owned playback with Android MediaSession, track artwork and background controls.
+- **Community:** feed, search, profiles and artist content.
+- **Conversations:** messages, photos, attachments, voice messages and video calls where available.
+- **Notifications:** FCM integration, deep links to conversations, sender avatars when available; OS privacy settings apply.
+- **Personalization:** light, dark and seasonal website themes; native guest navigation.
+
+**Available languages:** [English](https://lesv.online/index.php?home_lang_select=en) · [Eesti](https://lesv.online/index.php?home_lang_select=et) · [Русский](https://lesv.online/index.php?home_lang_select=ru) (links open LESKOV in the selected language).
 
 ## What's new in 3.4.9
 
@@ -91,7 +116,8 @@ Recorded on 27 November 2026 for the exact candidate from [signed build #7](http
 | VirusTotal | [0/66 detections](https://www.virustotal.com/gui/file/6733f8ecb668755467b7f2918f32cadff765e351ec8328a45863836ff67483f8) |
 | Sandbox behavior | No detections, IDS or Sigma matches reported; 9 informational MITRE signatures |
 
-Compare the 3.4.9 APK against the [digest above](#download-and-install). These results apply to the exact binary, not to subsequent rebuilds. They do not prove the absence of all vulnerabilities or malicious behavior. Certificate verification and device acceptance remain mandatory release gates.
+> [!IMPORTANT]
+> Compare the 3.4.9 APK against the [digest above](#download-and-install). These results apply to the exact binary, not to subsequent rebuilds. They do not prove the absence of all vulnerabilities or malicious behavior. Certificate verification and device acceptance remain mandatory release gates.
 
 ## Platform
 
@@ -116,7 +142,16 @@ flowchart LR
 
 ## Developer setup
 
-Install JDK 21, Android SDK platform 36, build tools 36.0.0, Gradle 9.3.1, Python 3, Node.js and PHP CLI. The wrapper JAR is not present in this source distribution; use installed Gradle or generate the wrapper with a trusted Gradle installation.
+### Prerequisites
+
+- JDK 21
+- Android SDK platform 36 and build tools 36.0.0
+- Gradle 9.3.1
+- Python 3, Node.js and PHP CLI
+
+The wrapper JAR is not present in this source distribution; use installed Gradle or generate the wrapper with a trusted Gradle installation.
+
+### Validation and debug build
 
 ```bash
 python3 -m pip install PyYAML playwright
@@ -161,7 +196,7 @@ apksigner verify --verbose --print-certs LESKOV-3.4.9.apk
 
 Do not distribute until [the release acceptance checklist](docs/RELEASE_CHECKLIST_RU.md) passes. If Play Protect blocks a legitimate APK after review, use the [official appeal procedure](https://support.google.com/googleplay/android-developer/contact/protectappeals). Do not instruct users to disable protection. Publish the reviewed APK and its checksum/report to GitHub Releases and the LESKOV admin installation page only after approval of the release by the maintainer.
 
-## Release gates
+### Release gates
 
 | Gate | Evidence |
 |---|---|
@@ -176,16 +211,41 @@ Do not distribute until [the release acceptance checklist](docs/RELEASE_CHECKLIS
 
 ## Security and privacy
 
-The Android client uses HTTPS and first-party web messaging. Camera and microphone support calls and recording; notifications support messages and calls; media service supports playback controls. The backend and third-party dependencies are also part of the security review. On release builds, the OSV check sends only public Maven coordinates and versions; it stops signing on known matches or an incomplete check. The separate audit artifact records its result. It does not cover every library, build plugin, native binary or website script. For a Firebase HTTP 400, follow [the diagnostics guide](docs/ANDROID_3_4_4_RU.md) rather than changing the package or signing key. VirusTotal reports must match the exact SHA-256 of the APK being distributed. A signature proves integrity and signing identity, not that the software is malware-free.
+### Data and permissions
 
-Report security issues privately to [info@lesv.online](mailto:info@lesv.online), without including account credentials or private messages. [Privacy policy](https://lesv.online/privacy_policy.php) · [Terms](https://lesv.online/terms.php).
+The Android client uses HTTPS and first-party web messaging. Camera and microphone support calls and recording; notifications support messages and calls; media service supports playback controls.
+
+### Release review
+
+The backend and third-party dependencies are also part of the security review. On release builds, the OSV check sends only public Maven coordinates and versions; it stops signing on known matches or an incomplete check. The separate audit artifact records its result. It does not cover every library, build plugin, native binary or website script.
+
+For a Firebase HTTP 400, follow [the diagnostics guide](docs/ANDROID_3_4_4_RU.md) rather than changing the package or signing key. VirusTotal reports must match the exact SHA-256 of the APK being distributed. A signature proves integrity and signing identity, not that the software is malware-free.
+
+### Report an issue privately
+
+Email [info@lesv.online](mailto:info@lesv.online) without including account credentials or private messages. See the [security reporting policy](SECURITY.md) for what to include and what to redact.
+
+[Privacy policy](https://lesv.online/privacy_policy.php) · [Terms](https://lesv.online/terms.php).
 
 ## Documentation
+
+### Release notes
 
 - [3.4.9: acceptance notes and changes (RU)](docs/ANDROID_3_4_9_RU.md)
 - [3.4.8: acceptance notes and changes (RU)](docs/ANDROID_3_4_8_RU.md)
 - [3.4.7: acceptance notes (RU)](docs/ANDROID_3_4_7_RU.md)
 - [3.4.4: security, Firebase and release notes (RU)](docs/ANDROID_3_4_4_RU.md)
 - [3.4.3: fixes (RU)](docs/ANDROID_3_4_3_RU.md)
+
+### Maintainer references
+
 - [Release acceptance test plan (RU)](docs/RELEASE_CHECKLIST_RU.md)
 - [Backend FCM contract](docs/BACKEND_FCM_CONTRACT.md)
+
+---
+
+<p align="center">
+  <strong><a href="https://lesv.online/">L E S K O V</a></strong> &nbsp;·&nbsp;
+  <a href="mailto:info@lesv.online">Support</a> &nbsp;·&nbsp;
+  <a href="#leskov-for-android">Back to top ↑</a>
+</p>
