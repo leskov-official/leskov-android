@@ -129,8 +129,8 @@ Recorded on 26 December 2026 for the exact APK and AAB from [signed build #11](h
 | VirusTotal detection | [0/64 detections for the exact APK](https://www.virustotal.com/gui/file/2d38fd91b26eafc0fcc0ee976e2399bcd14923d68e86429e7c6d4f3c3bbaff0c) |
 | VirusTotal Behavior | R2DBox and Zenbox; detections, IDS and Sigma: not found; 9 informational MITRE signatures |
 | Full Zenbox report | 9/100, Non Malicious classification; generated 26 Dec 2026, 21:33:18; one dropped file classified non-malicious |
-| R2DBox observation | Firebase Installations POST returned HTTP 400; cause and physical-device push delivery are not established by this report |
-| Physical and live-backend acceptance | See [3.5.0 review](docs/ANDROID_3_5_0_RU.md) for recorded evidence and checks that still require confirmation |
+| R2DBox observation | Firebase Installations POST returned HTTP 400; the sandbox observation does not establish its cause or invalidate the maintainer's separate physical-device result |
+| Physical Android (maintainer report, 26 Dec 2026) | Device registration for notifications, actual notification delivery and video calls worked in 3.5.0; full scenario matrix, recipient isolation and current live-server audit remain separate checks. See [3.5.0 review](docs/ANDROID_3_5_0_RU.md) |
 
 **Artifact SHA-256**
 
@@ -149,7 +149,7 @@ AAB  ce2cb29cabb18f566b11b1c5e5a71ebdef077d81d3ac608cfe6b8d2493c217db
 > The previously tested, unpublished 3.4.10 candidate used a different binary and had a separate unresolved sandbox IDS finding. Its results are not transferred to 3.5.0. The current report records no IDS match for this exact APK; it does not establish the cause of the earlier alert.
 
 > [!IMPORTANT]
-> Security reports are observations tied to the exact binary and analysis conditions, not a guarantee of security. Keep Play Protect enabled. Successful signing, dependency checks and sandbox results do not establish end-to-end notification delivery, live website compatibility or physical-device call behavior.
+> Security reports are observations tied to the exact binary and analysis conditions, not a guarantee of security. Keep Play Protect enabled. Successful signing, dependency checks and sandbox results are not physical-device acceptance. The maintainer's separate device report confirms the basic notification and video-call flows; it does not establish every device, permission, account or live-server scenario.
 
 ### 3.4.9
 
