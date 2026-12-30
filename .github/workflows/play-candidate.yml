@@ -70,8 +70,27 @@ jobs:
           path: app/build/reports/security/
           if-no-files-found: warn
           retention-days: 14
+      - name: Check unsigned Play bundle before exposing the upload key
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --no-configuration-cache :app:bundlePlayRelease
+          file=app/build/outputs/bundle/playRelease/app-playRelease.aab
+          python3 tools/check_play_bundle.py "$file"
+          python3 - "$file" <<'PYTHON'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              if z.testzip() is not None: sys.exit("Corrupt AAB")
+              manifest = z.read("base/manifest/AndroidManifest.xml")
+              if b"com.aistudio.leskov.musix" not in manifest or b".musix.lab" in manifest: sys.exit("Wrong package")
+              if b"com.google.android.gms.permission.AD_ID" in manifest: sys.exit("Unexpected AD_ID")
+              if b"com.android.vending.BILLING" not in manifest: sys.exit("No billing permission")
+              if any(n.endswith("lab.crt") for n in z.namelist()): sys.exit("Lab certificate")
+              dex = b"".join(z.read(n) for n in z.namelist() if n.endswith(".dex"))
+              if b"https://lesv.online/play-ready.php" not in dex or b"localhost:18443" in dex: sys.exit("Invalid Play endpoint")
+          PYTHON
       - name: Build with existing release signing key
         env:
+          PLAY_CERT: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -86,6 +105,7 @@ jobs:
           trap 'rm -f "$KEYSTORE_PATH"' EXIT
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           digest=$(keytool -exportcert -alias "$KEY_ALIAS" -keystore "$KEYSTORE_PATH" -storepass:env STORE_PASSWORD | sha256sum | cut -d' ' -f1)
+          test "$digest" = "$(printf %s "$PLAY_CERT" | tr -d : | tr A-F a-f)"
           test "$digest" = 529ec8e62e4711e31492c320c664b1ea4ad1a77de33bdd9ad69542e7cc4e7938
           gradle --no-daemon --no-configuration-cache --stacktrace :app:assemblePlayRelease :app:bundlePlayRelease
       - name: Verify APK signature, package, version and checksum
