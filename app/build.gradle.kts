@@ -178,3 +178,9 @@ tasks.register("exportPlayDependencies") {
     report.writeText(coordinates.joinToString("\n", postfix = "\n"))
   }
 }
+
+androidComponents {
+  beforeVariants(selector().withBuildType("playRelease")) { variant ->
+    variant.hostTests.getValue(com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE).enable = true
+  }
+}
