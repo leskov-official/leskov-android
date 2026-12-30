@@ -57,7 +57,25 @@ jobs:
           printf '%s' "$FIREBASE_ANDROID_CONFIG_BASE64" | base64 --decode > app/google-services.json
           python3 tools/validate_source.py
       - name: Test and lint before signing
-        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest :app:testPlayReleaseUnitTest :app:lintPlayRelease
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace :app:testDebugUnitTest
+          # Like debugImplementation(ui-test-manifest), only during Robolectric.
+          manifest=app/src/playRelease/AndroidManifest.xml
+          test ! -e "$manifest"
+          trap 'rm -f "$manifest"' EXIT
+          cat >"$manifest" <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application>
+              <activity android:name="androidx.activity.ComponentActivity" android:exported="false" />
+            </application>
+          </manifest>
+          XML
+          gradle --no-daemon --no-configuration-cache --stacktrace :app:testPlayReleaseUnitTest
+          rm -f "$manifest"
+          trap - EXIT
+          git diff --exit-code -- app/src
+          gradle --no-daemon --no-configuration-cache --stacktrace :app:lintPlayRelease
       - name: Audit resolved runtime dependencies before signing
         run: |
           gradle --no-daemon --no-configuration-cache :app:exportPlayDependencies
@@ -82,6 +100,7 @@ jobs:
               if z.testzip() is not None: sys.exit("Corrupt AAB")
               manifest = z.read("base/manifest/AndroidManifest.xml")
               if b"com.aistudio.leskov.musix" not in manifest or b".musix.lab" in manifest: sys.exit("Wrong package")
+              if b"androidx.activity.ComponentActivity" in manifest: sys.exit("Test activity in release")
               if b"com.google.android.gms.permission.AD_ID" in manifest: sys.exit("Unexpected AD_ID")
               if b"com.android.vending.BILLING" not in manifest: sys.exit("No billing permission")
               if any(n.endswith("lab.crt") for n in z.namelist()): sys.exit("Lab certificate")
