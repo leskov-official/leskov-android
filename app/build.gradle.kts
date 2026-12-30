@@ -26,8 +26,9 @@ android {
     applicationId = "com.aistudio.leskov.musix"
     minSdk = 26
     targetSdk = 36
-    versionCode = 19
-    versionName = "3.5.0"
+    versionCode = 20
+    buildConfigField("boolean","PLAY_DISTRIBUTION","false")
+    versionName = "3.5.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -58,6 +59,12 @@ android {
       // This uses the owner's upload key; no key or passwords are shipped in this ZIP.
       if (canSignRelease) signingConfig = signingConfigs.getByName("release")
     }
+    create("playRelease") {
+      initWith(getByName("release"))
+      matchingFallbacks += listOf("release")
+      signingConfig = if (canSignRelease) signingConfigs.getByName("release") else null
+      buildConfigField("boolean","PLAY_DISTRIBUTION","true")
+    }
     debug {
       // Use Android Gradle Plugin's standard auto-created debug keystore.
       // The AI Studio ZIP did not contain its custom root/debug.keystore.
@@ -81,6 +88,7 @@ android {
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
+  add("playReleaseImplementation","com.android.billingclient:billing:9.2.1")
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
@@ -138,6 +146,24 @@ dependencies {
 tasks.register("exportReleaseDependencies") {
   doLast {
     val graph = configurations.getByName("releaseRuntimeClasspath").incoming.resolutionResult
+    check(graph.allDependencies.none { it is org.gradle.api.artifacts.result.UnresolvedDependencyResult }) {
+      "Unresolved release runtime dependencies; cannot complete the security inventory"
+    }
+    val coordinates = graph.allComponents.mapNotNull {
+      (it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.let { id ->
+        "${id.group}:${id.module}\t${id.version}"
+      }
+    }.distinct().sorted()
+    check(coordinates.isNotEmpty()) { "Empty release dependency inventory" }
+    val report = layout.buildDirectory.file("reports/security/release-dependencies.tsv").get().asFile
+    report.parentFile.mkdirs()
+    report.writeText(coordinates.joinToString("\n", postfix = "\n"))
+  }
+}
+
+tasks.register("exportPlayDependencies") {
+  doLast {
+    val graph = configurations.getByName("playReleaseRuntimeClasspath").incoming.resolutionResult
     check(graph.allDependencies.none { it is org.gradle.api.artifacts.result.UnresolvedDependencyResult }) {
       "Unresolved release runtime dependencies; cannot complete the security inventory"
     }

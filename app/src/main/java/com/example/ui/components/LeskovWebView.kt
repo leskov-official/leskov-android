@@ -94,6 +94,7 @@ fun LeskovWebView(
     }
 
     val mediaDocument = remember { WebRtcDocumentGeneration() }
+    val shop = remember { if (BuildConfig.PLAY_DISTRIBUTION && context is Activity) PlayShop(context) else null }
     val webView = remember {
         WebView(context).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -121,8 +122,8 @@ fun LeskovWebView(
                 safeBrowsingEnabled = true
                 allowContentAccess = true
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                cacheMode = WebSettings.LOAD_DEFAULT
-                userAgentString = userAgentString + LeskovConstants.USER_AGENT_SUFFIX
+                cacheMode = if (BuildConfig.PLAY_DISTRIBUTION) WebSettings.LOAD_NO_CACHE else WebSettings.LOAD_DEFAULT
+                userAgentString = userAgentString + LeskovConstants.USER_AGENT_SUFFIX + if (BuildConfig.PLAY_DISTRIBUTION) " LESKOV-Play/1" else ""
             }
 
             // Install before site scripts so an early Premium autoplay cannot be missed.
@@ -142,6 +143,7 @@ fun LeskovWebView(
             // A secure, origin-scoped web message bridge; never expose a raw
             // @JavascriptInterface to third-party iframes on this social site.
             if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                shop?.install(this)
                 WebViewCompat.addWebMessageListener(
                     this, "LeskovAudioBridge", setOf("https://${LeskovConstants.HOST}")
                 ) { _, message, origin, isMainFrame, _ ->
@@ -237,8 +239,27 @@ fun LeskovWebView(
 
             var documentGeneration = 0L
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest): android.webkit.WebResourceResponse? {
+                    if (!BuildConfig.PLAY_DISTRIBUTION || !request.isForMainFrame) return null
+                    val ready = isInternalUri(request.url) && request.url.lastPathSegment != "android-apk.php" && runCatching {
+                        val check = java.net.URL("https://lesv.online/play-ready.php").openConnection() as javax.net.ssl.HttpsURLConnection
+                        try {
+                            check.connectTimeout = 4000
+                            check.readTimeout = 4000
+                            check.instanceFollowRedirects = false
+                            check.useCaches = false
+                            check.setRequestProperty("User-Agent", "LESKOV-Android LESKOV-Play/1")
+                            check.responseCode == 200 && check.inputStream.bufferedReader().use { it.readLine() == "LESKOV-Play/1" }
+                        } finally { check.disconnect() }
+                    }.getOrDefault(false)
+                    if (ready) return null
+                    return android.webkit.WebResourceResponse("text/plain", "UTF-8", 503, "Unavailable", emptyMap(),
+                        "LESKOV Play is temporarily unavailable.".byteInputStream())
+                }
+
                 override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
+                    shop?.detachPage()
                     documentGeneration++
                     if (mediaDocument.update(url, newDocument = true)) onPermissionDocumentChanged()
                     url?.let { viewModel.onPageStarted(it) }
@@ -423,6 +444,7 @@ fun LeskovWebView(
         }
 
         onDispose {
+            shop?.close()
             if (mediaDocument.update(null, newDocument = true)) onPermissionDocumentChanged()
             fullscreenVideoHost?.hide()
             LeskovMediaService.onMediaActionRequested = null
@@ -507,6 +529,7 @@ private fun isInternalUri(uri: Uri?): Boolean {
 }
 
 private fun openExternalUri(context: Context, uri: Uri, onMessage: (String) -> Unit) {
+    if (BuildConfig.PLAY_DISTRIBUTION && uri.scheme != "mailto") return
     val scheme = uri.scheme?.lowercase() ?: return
     if (scheme !in setOf("http", "https", "mailto", "tel", "sms", "geo", "market")) return
 
